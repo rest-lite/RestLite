@@ -1,5 +1,9 @@
 import 'dart:ffi' as ffi;
 
+import 'package:logging/logging.dart';
+
+final log = Logger("Kill FFI");
+
 const int ctrlCEvent = 0;
 
 typedef GenerateConsoleCtrlEventNative = ffi.Int32 Function(
@@ -43,7 +47,7 @@ void sendCtrlCEvent(int pid) {
 
   // 2. 附加到目标进程的控制台
   if (attachConsole(pid) == 0) {
-    print('附加控制台失败，请检查 pid 是否正确以及目标进程是否有控制台。');
+    log.severe('附加控制台失败，请检查 pid 是否正确以及目标进程是否有控制台。');
     return;
   }
 
@@ -53,7 +57,7 @@ void sendCtrlCEvent(int pid) {
 
   // 4. 发送 CTRL_C_EVENT 信号，第二个参数传入 pid（要求目标进程独立在一个进程组中）
   if (generateConsoleCtrlEvent(ctrlCEvent, pid) == 0) {
-    print('发送 CTRL_C_EVENT 失败。');
+    log.severe('发送 CTRL_C_EVENT 失败。');
   }
 
   // 5. 移除空的信号处理器设置

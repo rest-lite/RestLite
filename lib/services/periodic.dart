@@ -49,7 +49,7 @@ class Periodic {
 
 class BackupService {
   static BackupService? _instance;
-  final log = Logger('Periodic Service');
+  final log = Logger('Backup Service');
   final Periodic periodic;
   late BuildContext context;
 
@@ -72,11 +72,11 @@ class BackupService {
     String password,
   ) {
     final instance = _instance;
-    if (instance == null) throw Error();
+    if (instance == null) throw Exception("BackupService instance 不存在");
 
-    instance.log.info("BackupService update");
+    instance.log.info("update");
     instance.periodic.update(duration, () async {
-      instance.log.info("BackupService run");
+      instance.log.info("run");
 
       final backupTask = resticService.addTask(BackupTask(
           instance.context.tr("periodic_task.auto_backup"),
@@ -91,12 +91,12 @@ class BackupService {
           case Msg<BackupOutput> v:
             outLogController.add(v.data);
           case MakeWay<BackupOutput>():
-            instance.log.info("BackupService make way");
+            instance.log.info("make way");
           case Done<BackupOutput>():
-            instance.log.fine("BackupService done");
+            instance.log.fine("done");
             _controller.add(null);
           case Cancel<BackupOutput>():
-            instance.log.fine("BackupService cancel");
+            instance.log.fine("cancel");
         }
       });
 
@@ -115,16 +115,16 @@ class BackupService {
 
   static void stop() {
     final instance = _instance;
-    if (instance == null) throw Error();
+    if (instance == null) throw Exception("BackupService instance 不存在");
 
-    instance.log.fine("BackupService stop");
+    instance.log.fine("stop");
     instance.periodic.stop();
   }
 }
 
 class BackupRetentionCheckService {
   static BackupRetentionCheckService? _instance;
-  final log = Logger('DeleteService');
+  final log = Logger('Backup Retention Check Service');
   final Periodic periodic;
   late BuildContext context;
 
@@ -146,7 +146,9 @@ class BackupRetentionCheckService {
     String password,
   ) {
     final instance = _instance;
-    if (instance == null) throw Error();
+    if (instance == null) {
+      throw Exception("BackupRetentionCheckService instance 不存在");
+    }
 
     instance.log.info("update");
     instance.periodic.update(duration, () async {
@@ -164,6 +166,7 @@ class BackupRetentionCheckService {
           case Msg<ForgetGroup> v:
             removes.addAll(v.data.remove ?? []);
           case MakeWay<ForgetGroup>():
+            instance.log.info("make way");
           case Cancel<ForgetGroup>():
             instance.log.info("cancel");
           case Done<ForgetGroup>():
@@ -182,7 +185,9 @@ class BackupRetentionCheckService {
 
   static void stop() {
     final instance = _instance;
-    if (instance == null) throw Error();
+    if (instance == null) {
+      throw Exception("BackupRetentionCheckService instance 不存在");
+    }
 
     instance.log.fine("stop");
     instance.periodic.stop();

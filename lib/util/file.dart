@@ -1,0 +1,7 @@
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+Future<String> getAppDocPath() async {
+  final docsDir = await getApplicationDocumentsDirectory();
+  return p.join(docsDir.path, "RestLite");
+}

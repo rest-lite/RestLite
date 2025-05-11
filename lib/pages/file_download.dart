@@ -32,7 +32,7 @@ class FileDownload extends StatefulWidget {
   State<FileDownload> createState() => _FileDownloadState();
 }
 
-final log = Logger('FileDownload');
+final log = Logger('File Download');
 
 class _FileDownloadState extends State<FileDownload> {
   var downloading = false;

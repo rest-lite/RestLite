@@ -1,10 +1,10 @@
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../objectbox.g.dart';
 // ignore: unnecessary_import
 import 'package:objectbox/objectbox.dart';
+
+import '../util/file.dart';
 
 final store = DB._internal();
 
@@ -14,9 +14,7 @@ class DB {
   DB._internal();
 
   Future<void> init() async {
-    final docsDir = await getApplicationDocumentsDirectory();
-
-    database = await openStore(directory: p.join(docsDir.path, "RestLite"));
+    database = await openStore(directory: await getAppDocPath());
   }
 
   Future<Set<Node>?> getFileListCachedData(

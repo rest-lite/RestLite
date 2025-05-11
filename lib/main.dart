@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
+import 'package:logging/logging.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -11,49 +13,61 @@ import 'pages/login.dart';
 import 'services/periodic.dart';
 import 'services/restic.dart' as restic_service;
 import 'services/restic.dart';
-import 'services/logger.dart' as log;
+import 'services/logger.dart' as logger;
 import 'services/store.dart';
 import 'views/backup_view/util.dart';
 
+final log = Logger("Main");
+
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
+  runZonedGuarded<Future<void>>(
+    () async {
+      await logger.init();
+      log.info("app init");
 
-  WindowOptions windowOptions = const WindowOptions(
-    size: Size(600, 400),
-    center: true,
-    // backgroundColor: Colors.transparent,
-    skipTaskbar: false,
-    titleBarStyle: TitleBarStyle.normal,
+      WidgetsFlutterBinding.ensureInitialized();
+      await windowManager.ensureInitialized();
+
+      WindowOptions windowOptions = const WindowOptions(
+        size: Size(600, 400),
+        center: true,
+        // backgroundColor: Colors.transparent,
+        skipTaskbar: false,
+        titleBarStyle: TitleBarStyle.normal,
+      );
+      windowManager.waitUntilReadyToShow(windowOptions, () async {
+        await windowManager.show();
+        await windowManager.focus();
+      });
+
+      // 将关闭按钮事件改为最小化
+      await windowManager.setPreventClose(true);
+      windowManager.addListener(CustomWindowListener());
+
+      // 开机启动
+      launchAtStartup.setup(
+        appName: "RestLite",
+        appPath: Platform.resolvedExecutable,
+      );
+
+      await store.init();
+      restic_service.init(5);
+
+      WidgetsFlutterBinding.ensureInitialized();
+      await EasyLocalization.ensureInitialized();
+
+      log.info("run");
+      runApp(EasyLocalization(
+        supportedLocales: const [Locale('en'), Locale('zh')],
+        path: 'assets/translations',
+        fallbackLocale: const Locale('zh'),
+        child: const App(),
+      ));
+    },
+    (error, stackTrace) {
+      log.severe('未捕获异常', error, stackTrace);
+    },
   );
-  windowManager.waitUntilReadyToShow(windowOptions, () async {
-    await windowManager.show();
-    await windowManager.focus();
-  });
-
-  // 将关闭按钮事件改为最小化
-  await windowManager.setPreventClose(true);
-  windowManager.addListener(CustomWindowListener());
-
-  // 开机启动
-  launchAtStartup.setup(
-    appName: "RestLite",
-    appPath: Platform.resolvedExecutable,
-  );
-
-  log.init();
-  await store.init();
-  restic_service.init(5);
-
-  WidgetsFlutterBinding.ensureInitialized();
-  await EasyLocalization.ensureInitialized();
-
-  runApp(EasyLocalization(
-    supportedLocales: const [Locale('en'), Locale('zh')],
-    path: 'assets/translations',
-    fallbackLocale: const Locale('zh'),
-    child: const App(),
-  ));
 }
 
 class App extends StatelessWidget {

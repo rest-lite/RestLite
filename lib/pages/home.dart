@@ -54,7 +54,6 @@ class _HomeState extends State<Home> {
     if (_settingContext == null) return;
 
     final autoStartup = await launchAtStartup.isEnabled();
-    log.fine("autoStartup: " + autoStartup.toString());
     if (_settingContext.autoStartup != autoStartup) {
       if (_settingContext.autoStartup) {
         await launchAtStartup.enable();
@@ -68,7 +67,6 @@ class _HomeState extends State<Home> {
     resticService.maxConcurrency = _settingContext.concurrencyLimit;
 
     if (!_settingContext.useBackupInterval) {
-      log.fine("SettingView didUpdateWidget, useBackupInterval is false");
       BackupService.stop();
     } else {
       BackupService.update(
@@ -79,8 +77,6 @@ class _HomeState extends State<Home> {
       );
     }
     if (!_settingContext.useBackupRetentionPeriod) {
-      log.fine(
-          "SettingView didUpdateWidget, useBackupRetentionPeriod is false");
       BackupRetentionCheckService.stop();
     } else {
       BackupRetentionCheckService.update(
@@ -111,8 +107,6 @@ class _HomeState extends State<Home> {
       SettingView(
         key: const ValueKey("settingView"),
         onUpdate: (value) {
-          log.fine(
-              "SettingView onUpdate, settingContext is updated; ${value.toString()}");
           setState(() {
             settingContext = value;
           });

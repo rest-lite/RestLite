@@ -88,7 +88,7 @@ class SettingView extends StatefulWidget {
 
 class _SettingViewState extends State<SettingView> {
   late final SharedPreferences _prefer;
-  final log = Logger('Home');
+  final log = Logger('Setting View');
   final SettingContext _context = SettingContext();
 
   Future<void> _updateSettings() async {
@@ -96,7 +96,7 @@ class _SettingViewState extends State<SettingView> {
       await _context.savePrefer(_prefer);
       widget.onUpdate(_context);
     } catch (e) {
-      log.shout('更新配置时出错: $e');
+      log.severe('更新配置时出错: $e');
     }
   }
 

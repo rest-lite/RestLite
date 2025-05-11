@@ -20,7 +20,7 @@ class ViewNavigator extends StatefulWidget {
   State<ViewNavigator> createState() => _ViewNavigatorState();
 }
 
-final log = Logger('HomeView');
+final log = Logger('Home View');
 
 class _ViewNavigatorState extends State<ViewNavigator> implements PageBuild {
   final Queue<Page<dynamic>> pages = Queue();

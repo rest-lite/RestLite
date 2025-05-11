@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:logging/logging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../restic/core.dart'; // 用于路径选择
@@ -8,6 +9,8 @@ import '../restic/core.dart'; // 用于路径选择
 const _passwordKey = "password";
 const _savePathKey = "savePath";
 const _keepPasswordKey = "_keepPassword";
+
+final log = Logger('Login');
 
 class Login extends StatefulWidget {
   const Login({required this.login, super.key});
@@ -153,7 +156,7 @@ class _LoginState extends State<Login> {
             ),
           ));
         default:
-          throw Exception("状态未处理: " + loginStatus.toString());
+          log.severe("RepositoryStatus 状态未处理: " + loginStatus.toString());
       }
       setState(() {
         _enabled = true;

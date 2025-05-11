@@ -45,7 +45,7 @@ Future<RepositoryStatus> checkRepositoryInitialized(
     case 12:
       return RepositoryStatus.wrongPassword;
     default:
-      throw Exception(exitCode);
+      throw Exception(["未处理的exitCode", exitCode]);
   }
 }
 

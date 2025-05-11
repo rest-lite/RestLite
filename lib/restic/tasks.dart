@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
 import 'package:rxdart/rxdart.dart';
 
@@ -29,12 +30,12 @@ class BackupTask extends ResticTask<BackupOutput> {
     this.password,
   );
 
+  final log = Logger("Backup Task");
+
   @override
   String get name => _name;
-
   @override
   bool get concurrent => false;
-
   @override
   String? get description =>
       "restic -r $repositoryPath backup ${backupPaths.join(" ")}";
@@ -50,9 +51,7 @@ class BackupTask extends ResticTask<BackupOutput> {
     );
 
     var _process = await process;
-    if (_process == null) {
-      throw Exception();
-    }
+    if (_process == null) throw Exception("无法获取到process");
 
     var stdoutStream =
         _process.stdout.transform(utf8.decoder).map((multiLineJson) {
@@ -86,14 +85,14 @@ class BackupTask extends ResticTask<BackupOutput> {
       case 130:
         break;
       default:
-        throw Exception(exitCode);
+        log.severe("未处理的退出代码:" + exitCode.toString());
     }
   }
 
   @override
   Future<void> kill() async {
     final _process = (await process);
-    if (_process == null) throw Error();
+    if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
     sendCtrlCEvent(pid);
@@ -114,6 +113,8 @@ class LoadFileTask extends ResticTask<LsOutput> {
     this.password,
     this.snapshotID,
   );
+
+  final log = Logger("Load File Task");
 
   @override
   bool get concurrent => true;
@@ -144,20 +145,17 @@ class LoadFileTask extends ResticTask<LsOutput> {
     );
 
     var _process = await process;
-    if (_process == null) {
-      throw Exception();
-    }
+    if (_process == null) throw Exception("无法获取到process");
 
-    var stdoutStream = _process.stdout
-        .transform(utf8.decoder)
-        .transform(createJsonTransformer<LsOutput>(LsOutput.fromJson));
+    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
+        createJsonTransformer<LsOutput>(LsOutput.fromJson, log.severe));
 
     _process.stderr
         .transform(utf8.decoder)
         .where((multiLineJson) =>
             !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
         .forEach((multiLineJson) {
-      print(multiLineJson);
+      log.severe(multiLineJson);
     });
 
     final mergedStream = MergeStream<LsOutput>([stdoutStream]);
@@ -175,14 +173,14 @@ class LoadFileTask extends ResticTask<LsOutput> {
       case 130:
         break;
       default:
-        throw Exception(exitCode);
+        log.severe("未处理的退出代码:" + exitCode.toString());
     }
   }
 
   @override
   Future<void> kill() async {
     final _process = (await process);
-    if (_process == null) throw Error();
+    if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
     sendCtrlCEvent(pid);
@@ -195,6 +193,8 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
   String password;
   final String _name;
   LoadSnapshotsTask(this._name, this.repositoryPath, this.password);
+
+  final log = Logger("Load Snapshots Task");
 
   @override
   bool get concurrent => true;
@@ -214,9 +214,7 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
     );
 
     var _process = await process;
-    if (_process == null) {
-      throw Exception();
-    }
+    if (_process == null) throw Exception("无法获取到process");
 
     List<dynamic> jsonArray =
         jsonDecode(await _process.stdout.transform(utf8.decoder).join(""));
@@ -228,7 +226,7 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
         .where((multiLineJson) =>
             !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
         .forEach((multiLineJson) {
-      print(multiLineJson);
+      log.severe(multiLineJson);
     });
 
     int exitCode = await _process.exitCode;
@@ -240,14 +238,14 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
       case 130:
         break;
       default:
-        throw Exception(exitCode);
+        log.severe("未处理的退出代码:" + exitCode.toString());
     }
   }
 
   @override
   Future<void> kill() async {
     final _process = (await process);
-    if (_process == null) throw Error();
+    if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
     sendCtrlCEvent(pid);
@@ -262,6 +260,8 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
   final String _name;
   DeleteSnapshotsTask(
       this._name, this.keepDay, this.repositoryPath, this.password);
+
+  final log = Logger("Delete Snapshots Task");
 
   @override
   bool get concurrent => false;
@@ -290,20 +290,17 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
     );
 
     var _process = await process;
-    if (_process == null) {
-      throw Exception();
-    }
+    if (_process == null) throw Exception("无法获取到process");
 
-    var stdoutStream = _process.stdout
-        .transform(utf8.decoder)
-        .transform(createJsonTransformer<ForgetGroup>(ForgetGroup.fromJson));
+    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
+        createJsonTransformer<ForgetGroup>(ForgetGroup.fromJson, log.severe));
 
     _process.stderr
         .transform(utf8.decoder)
         .where((multiLineJson) =>
             !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
         .forEach((multiLineJson) {
-      print(multiLineJson);
+      log.severe(multiLineJson);
     });
 
     final mergedStream = MergeStream<ForgetGroup>([stdoutStream]);
@@ -321,7 +318,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
       case 130:
         break;
       default:
-        throw Exception(exitCode);
+        log.severe("未处理的退出代码:" + exitCode.toString());
     }
 
     // restic -r <REPO> prune
@@ -337,7 +334,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
   @override
   Future<void> kill() async {
     final _process = (await process);
-    if (_process == null) throw Error();
+    if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
     sendCtrlCEvent(pid);
@@ -354,6 +351,8 @@ class RestoreTask extends ResticTask<RestoreOutput> {
   final String _name;
   RestoreTask(this._name, this.repositoryPath, this.password, this.snapshot,
       this.restoreTargetPath, this.savePath);
+
+  final log = Logger("Restore Task");
 
   @override
   bool get concurrent => true;
@@ -386,19 +385,18 @@ class RestoreTask extends ResticTask<RestoreOutput> {
     );
 
     var _process = await process;
-    if (_process == null) {
-      throw Exception();
-    }
+    if (_process == null) throw Exception("无法获取到process");
 
     var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
-        createJsonTransformer<RestoreOutput>(RestoreOutput.fromJson));
+        createJsonTransformer<RestoreOutput>(
+            RestoreOutput.fromJson, log.severe));
 
     _process.stderr
         .transform(utf8.decoder)
         .where((multiLineJson) =>
             !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
         .forEach((multiLineJson) {
-      print(multiLineJson);
+      log.severe(multiLineJson);
     });
 
     final mergedStream = MergeStream<RestoreOutput>([stdoutStream]);
@@ -416,14 +414,14 @@ class RestoreTask extends ResticTask<RestoreOutput> {
       case 130:
         break;
       default:
-        throw Exception(exitCode);
+        log.severe("未处理的退出代码:" + exitCode.toString());
     }
   }
 
   @override
   Future<void> kill() async {
     final _process = (await process);
-    if (_process == null) throw Error();
+    if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
     sendCtrlCEvent(pid);
@@ -432,6 +430,7 @@ class RestoreTask extends ResticTask<RestoreOutput> {
 
 StreamTransformer<String, T> createJsonTransformer<T>(
   T Function(Map<String, dynamic>) fromJson,
+  void Function(String) onError,
 ) {
   String buffer = '';
 
@@ -466,7 +465,7 @@ StreamTransformer<String, T> createJsonTransformer<T>(
     handleDone: (sink) {
       // 流结束时如果缓存中还有数据，再次尝试解析
       if (buffer.isNotEmpty && tryParseBuffer(sink, buffer) != null) {
-        print("结束时剩余数据解析失败：$buffer");
+        onError("结束时剩余数据解析失败：$buffer");
       }
       sink.close();
     },

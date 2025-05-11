@@ -19,7 +19,7 @@ import '../../services/store.dart';
 import 'directory_viewer.dart';
 import 'util.dart';
 
-final log = Logger('BackupView');
+final log = Logger('Backup View');
 
 class BackupView extends StatefulWidget {
   const BackupView({

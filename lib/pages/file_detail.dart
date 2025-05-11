@@ -23,7 +23,7 @@ class FileDetail extends StatefulWidget {
   State<FileDetail> createState() => _FileDetailState();
 }
 
-final log = Logger('FileDetail');
+final log = Logger('File Detail');
 
 class _FileDetailState extends State<FileDetail> {
   Future<void> download(String snapshotID, String fileName, filePath) async {
