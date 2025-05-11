@@ -1,9 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:path/path.dart' as path;
 
-final String cliToolPath =
-    path.join(Directory.current.path, 'bin', 'restic.exe');
+import '../util/file.dart';
+
 const resticPassword = 'RESTIC_PASSWORD';
 
 enum RepositoryStatus {
@@ -27,7 +26,7 @@ Future<RepositoryStatus> checkRepositoryInitialized(
   }
   // 检查储存库
   final process = await Process.start(
-    cliToolPath,
+    resticPath,
     ['-r', repositoryPath, "cat", "config", "--json"],
     environment: {
       resticPassword: password,
@@ -57,7 +56,7 @@ Future<
       Process process,
     )> createRepo(String repositoryPath, String password) async {
   final process = await Process.start(
-    cliToolPath,
+    resticPath,
     ["init", '--repo', repositoryPath, "--json"],
     environment: {
       resticPassword: password,

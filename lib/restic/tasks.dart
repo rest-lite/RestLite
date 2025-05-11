@@ -6,6 +6,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
 import 'package:rxdart/rxdart.dart';
 
+import '../util/file.dart';
 import 'json_type.dart';
 import 'core.dart';
 import 'kill.dart';
@@ -43,7 +44,7 @@ class BackupTask extends ResticTask<BackupOutput> {
   @override
   Stream<BackupOutput> start() async* {
     process = Process.start(
-      cliToolPath,
+      resticPath,
       ['-r', repositoryPath, "backup", ...backupPaths, "--json"],
       environment: {
         resticPassword: password,
@@ -127,7 +128,7 @@ class LoadFileTask extends ResticTask<LsOutput> {
   @override
   Stream<LsOutput> start() async* {
     process = Process.start(
-      cliToolPath,
+      resticPath,
       [
         '-r',
         repositoryPath,
@@ -206,7 +207,7 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
   @override
   Stream<List<Snapshot>> start() async* {
     process = Process.start(
-      cliToolPath,
+      resticPath,
       ['-r', repositoryPath, "snapshots", "--json"],
       environment: {
         resticPassword: password,
@@ -275,7 +276,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
   Stream<ForgetGroup> start() async* {
     // restic -r <REPO> forget  forget --keep-within <day>d --json
     process = Process.start(
-      cliToolPath,
+      resticPath,
       [
         '-r',
         repositoryPath,
@@ -322,7 +323,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
     }
 
     // restic -r <REPO> prune
-    await Process.run(cliToolPath, [
+    await Process.run(resticPath, [
       '-r',
       repositoryPath,
       "prune",
@@ -367,7 +368,7 @@ class RestoreTask extends ResticTask<RestoreOutput> {
   Stream<RestoreOutput> start() async* {
     path.dirname(restoreTargetPath);
     process = Process.start(
-      cliToolPath,
+      resticPath,
       [
         '-r',
         repositoryPath,
