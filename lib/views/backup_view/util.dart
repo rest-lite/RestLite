@@ -216,22 +216,28 @@ Stream<Node> fileList(
   }
 }
 
+// 删除所有中间目录节点
 void removeFitDir(Set<Node> nodes) {
-  Map<String, Node> uniquePathNodes = {};
+  // 1. 去重：保留最后出现的同路径节点
+  final uniqueMap = <String, Node>{};
   for (var node in nodes) {
-    uniquePathNodes[node.path] = node;
+    uniqueMap[node.path] = node;
   }
 
-  for (final node in uniquePathNodes.values.where((n) => n.type == "file")) {
-    if (node.type == "file") {
+  // 2. 收集所有文件节点的父级目录路径
+  final dirsToRemove = <String>{};
+  for (var node in uniqueMap.values) {
+    if (node.type == 'file') {
       final parts =
-          node.path.split('/').where((part) => part.isNotEmpty).toList();
-
-      for (var i = 0; i < parts.length; i++) {
-        final partPath = "/" + parts.sublist(0, i).join("/");
-        nodes
-            .removeWhere((node) => node.type == "dir" && node.path == partPath);
+          node.path.split('/').where((p) => p.isNotEmpty).toList(); // 路径分段
+      for (var i = 1; i < parts.length; i++) {
+        final parentPath = '/' + parts.sublist(0, i).join('/');
+        dirsToRemove.add(parentPath); // HashSet.add 是 O(1) 平均
       }
     }
   }
+
+  // 3. 一次性过滤：移除所有需删除的目录
+  nodes.retainWhere(
+      (node) => !(node.type == 'dir' && dirsToRemove.contains(node.path)));
 }

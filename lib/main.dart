@@ -26,6 +26,7 @@ Future<void> main(List<String> args) async {
     () async {
       await logger.init();
       log.info("app init");
+
       final _args = parseArgs(args);
       resticPath = _args.resticPath ?? resticPath;
 
