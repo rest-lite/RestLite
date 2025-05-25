@@ -15,7 +15,6 @@ import 'services/periodic.dart';
 import 'services/restic.dart' as restic_service;
 import 'services/restic.dart';
 import 'services/logger.dart' as logger;
-import 'services/store.dart';
 import 'util/args.dart';
 import 'views/backup_view/util.dart';
 
@@ -56,7 +55,6 @@ Future<void> main(List<String> args) async {
         args: ["--restic-path $resticPath"],
       );
 
-      await store.init();
       restic_service.init(5);
 
       WidgetsFlutterBinding.ensureInitialized();
@@ -195,12 +193,15 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
 
   void _exit() {
     // 退出时取消所有restic任务
-    resticService.runningTasks().forEach(
+    log.info("login exit");
+    log.fine("queuedTasks len: ${resticService.queuedTasks().length}");
+    resticService.queuedTasks().forEach(
       (element) {
         element.cancel();
       },
     );
-    resticService.queuedTasks().forEach(
+    log.fine("runningTasks len: ${resticService.runningTasks().length}");
+    resticService.runningTasks().forEach(
       (element) {
         element.cancel();
       },

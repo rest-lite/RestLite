@@ -13,14 +13,6 @@ Future<void> init() async {
   final sink = logFile.openWrite(mode: FileMode.append);
 
   Logger.root.onRecord.listen((record) {
-    if (kDebugMode) {
-      debugPrint(
-          '${record.loggerName} ${record.level.name}: ${record.time}: ${record.message}');
-      if (record.level == Level.SEVERE || record.level == Level.SHOUT) {
-        debugPrintStack(stackTrace: record.stackTrace);
-      }
-    }
-
     logWrite(record, sink);
   });
 }
@@ -45,6 +37,8 @@ void logWrite(LogRecord record, StringSink sink) {
   if (record.stackTrace != null) {
     header.write('\n${record.stackTrace}');
   }
+
+  debugPrint(header.toString());
 
   sink.writeln(header.toString());
 }

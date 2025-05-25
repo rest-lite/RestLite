@@ -37,14 +37,14 @@ dependencies:
   path: ^1.9.0
   json_annotation: ^4.9.0
   rxdart: ^0.28.0
-  objectbox: ^4.1.0
-  objectbox_flutter_libs: any
   file_picker: ^8.1.2
   logging: ^1.2.0
   shared_preferences: ^2.3.2
   tray_manager: ^0.3.1
   launch_at_startup: ^0.3.1
   easy_localization: ^3.0.7+1
+  path_provider: ^2.1.5
+  protobuf: ^4.0.0
 
 dev_dependencies:
   flutter_test:

@@ -41,11 +41,15 @@ class _BackupViewState extends State<BackupView> {
   final _backingUpStreamController = StreamController<BackupOutput>();
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
+  late final Set<String> focusDir;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      focusDir = widget.settingContext.backupPaths
+          .map((v) => toLinuxStylePath(v))
+          .toSet();
       reloadSnapshot();
       _backupServiceSubscription = BackupService.onCycleFinished.listen((_) {
         reloadSnapshot();
@@ -95,43 +99,40 @@ class _BackupViewState extends State<BackupView> {
     // 刷新snapshots信息
     setState(() {});
 
-    nodes.clear();
     if (snapshots?.isEmpty ?? false) {
+      // 无快照时清空nodes
+      nodes.clear();
       _nodesStreamController.add(nodes);
     }
 
-    load(
-        snapshots!,
-        widget.settingContext.backupPaths
-            .map((v) => toLinuxStylePath(v))
-            .toSet());
+    snapshots?.forEach((v) async {
+      if (!db.contains(v.id)) {
+        final List<Node> snapshotsNodes = [];
+        await for (final v in fileList(
+          widget.loginContext.savePath,
+          v.id,
+          widget.loginContext.password,
+          context,
+        )) {
+          snapshotsNodes.add(v);
+        }
+        db.addSnapshot(snapshotsNodes);
+        db.save();
+
+        nodes.clear();
+        loadDir(focusDir);
+      }
+    });
+
+    nodes.clear();
+    loadDir(focusDir);
   }
 
-  void load(List<Snapshot> snapshots, Set<String> paths) async {
-    for (var snapshot in snapshots) {
-      for (final path in paths) {
-        final v = await store.getFileListCachedData(snapshot.id, path);
-        if (v == null) {
-          (() async {
-            final Set<Node> _nodes = {};
-            await for (var v in fileList(
-              widget.loginContext.savePath,
-              snapshot.id,
-              widget.loginContext.password,
-              {path},
-              context,
-            )) {
-              nodes.add(v);
-              _nodes.add(v);
-            }
-            _nodesStreamController.add(nodes);
-            await store.setFileListCachedData(snapshot.id, path, _nodes);
-          })();
-          continue;
-        }
-        nodes.addAll(v);
-        _nodesStreamController.add(nodes);
-      }
+  void loadDir(Set<String> paths) async {
+    for (final path in paths) {
+      final v = db.getDir(path);
+      nodes.addAll(v);
+      _nodesStreamController.add(nodes);
     }
   }
 
@@ -225,7 +226,8 @@ class _BackupViewState extends State<BackupView> {
             return DirectoryViewer(
               root: _data,
               loadDirectory: (dir) async {
-                load(snapshots!, {dir});
+                focusDir.add(dir);
+                loadDir({dir});
               },
               showDetail: (path) => widget.pageBuild.buildFileDetailPage(path),
             );

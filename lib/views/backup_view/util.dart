@@ -173,16 +173,40 @@ Future<List<Snapshot>> snapshotList(
   return [];
 }
 
+// 删除所有中间目录节点
+void removeFitDir(Set<Node> nodes) {
+  // 1. 去重：保留最后出现的同路径节点
+  final uniqueMap = <String, Node>{};
+  for (var node in nodes) {
+    uniqueMap[node.path] = node;
+  }
+
+  // 2. 收集所有文件节点的父级目录路径
+  final dirsToRemove = <String>{};
+  for (var node in uniqueMap.values) {
+    if (node.type == 'file') {
+      final parts =
+          node.path.split('/').where((p) => p.isNotEmpty).toList(); // 路径分段
+      for (var i = 1; i < parts.length; i++) {
+        final parentPath = '/' + parts.sublist(0, i).join('/');
+        dirsToRemove.add(parentPath); // HashSet.add 是 O(1) 平均
+      }
+    }
+  }
+
+  // 3. 一次性过滤：移除所有需删除的目录
+  nodes.retainWhere(
+      (node) => !(node.type == 'dir' && dirsToRemove.contains(node.path)));
+}
+
 Stream<Node> fileList(
   String repositoryPath,
   String snapshotID,
   String password,
-  Set<String> paths,
   BuildContext context,
 ) async* {
-  final loadFileTask = resticService.addTask(LoadFileTask(
+  final loadFileTask = resticService.addTask(LoadFileTask_(
     context.tr("backup_view.load_snapshots_file_task_name"),
-    paths,
     repositoryPath,
     password,
     snapshotID,
@@ -214,30 +238,4 @@ Stream<Node> fileList(
         return;
     }
   }
-}
-
-// 删除所有中间目录节点
-void removeFitDir(Set<Node> nodes) {
-  // 1. 去重：保留最后出现的同路径节点
-  final uniqueMap = <String, Node>{};
-  for (var node in nodes) {
-    uniqueMap[node.path] = node;
-  }
-
-  // 2. 收集所有文件节点的父级目录路径
-  final dirsToRemove = <String>{};
-  for (var node in uniqueMap.values) {
-    if (node.type == 'file') {
-      final parts =
-          node.path.split('/').where((p) => p.isNotEmpty).toList(); // 路径分段
-      for (var i = 1; i < parts.length; i++) {
-        final parentPath = '/' + parts.sublist(0, i).join('/');
-        dirsToRemove.add(parentPath); // HashSet.add 是 O(1) 平均
-      }
-    }
-  }
-
-  // 3. 一次性过滤：移除所有需删除的目录
-  nodes.retainWhere(
-      (node) => !(node.type == 'dir' && dirsToRemove.contains(node.path)));
 }

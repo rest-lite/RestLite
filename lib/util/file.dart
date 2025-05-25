@@ -9,3 +9,8 @@ Future<String> getAppDocPath() async {
 }
 
 String resticPath = p.join(Directory.current.path, 'bin', 'restic.exe');
+
+Future<String> nodesPath = () async {
+  final basePath = await getAppDocPath();
+  return p.join(basePath, "data");
+}();

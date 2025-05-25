@@ -176,9 +176,7 @@ class BackupRetentionCheckService {
       }
       // 移除快照缓存
       if (removes.isNotEmpty) {
-        for (final v in removes) {
-          store.deleteFileListCachedData(v.id);
-        }
+        db.deleteSnapshot(removes.map((v) => v.id).toSet());
       }
     });
   }

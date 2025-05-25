@@ -22,26 +22,26 @@ typedef SetConsoleCtrlHandlerNative = ffi.Int32 Function(
 typedef SetConsoleCtrlHandlerDart = int Function(
     ffi.Pointer<ffi.Void> handler, int add);
 
+// 加载 kernel32.dll
+final kernel32 = ffi.DynamicLibrary.open('kernel32.dll');
+
+final freeConsole =
+    kernel32.lookupFunction<FreeConsoleNative, FreeConsoleDart>('FreeConsole');
+final attachConsole = kernel32
+    .lookupFunction<AttachConsoleNative, AttachConsoleDart>('AttachConsole');
+final generateConsoleCtrlEvent = kernel32.lookupFunction<
+    GenerateConsoleCtrlEventNative,
+    GenerateConsoleCtrlEventDart>('GenerateConsoleCtrlEvent');
+final setConsoleCtrlHandler = kernel32.lookupFunction<
+    SetConsoleCtrlHandlerNative,
+    SetConsoleCtrlHandlerDart>('SetConsoleCtrlHandler');
+
 /// 向指定 pid 的进程发送 CTRL_C_EVENT 信号
 ///
 /// 仅限windows平台
 ///
 /// dart中[Process.kill](https://api.flutter.dev/flutter/dart-io/Process/kill.html)不支持在windows平台发送SIGINT信号，使用此方法替代
 void sendCtrlCEvent(int pid) {
-  // 加载 kernel32.dll
-  final kernel32 = ffi.DynamicLibrary.open('kernel32.dll');
-
-  final freeConsole = kernel32
-      .lookupFunction<FreeConsoleNative, FreeConsoleDart>('FreeConsole');
-  final attachConsole = kernel32
-      .lookupFunction<AttachConsoleNative, AttachConsoleDart>('AttachConsole');
-  final generateConsoleCtrlEvent = kernel32.lookupFunction<
-      GenerateConsoleCtrlEventNative,
-      GenerateConsoleCtrlEventDart>('GenerateConsoleCtrlEvent');
-  final setConsoleCtrlHandler = kernel32.lookupFunction<
-      SetConsoleCtrlHandlerNative,
-      SetConsoleCtrlHandlerDart>('SetConsoleCtrlHandler');
-
   // 1. 先脱离当前控制台（如果有的话）
   freeConsole();
 
