@@ -199,13 +199,13 @@ void removeFitDir(Set<Node> nodes) {
       (node) => !(node.type == 'dir' && dirsToRemove.contains(node.path)));
 }
 
-Stream<Node> fileList(
+Future<List<Node>?> fileList(
   String repositoryPath,
   String snapshotID,
   String password,
   BuildContext context,
-) async* {
-  final loadFileTask = resticService.addTask(LoadFileTask_(
+) async {
+  final loadFileTask = resticService.addTask(LoadFileTask(
     context.tr("backup_view.load_snapshots_file_task_name"),
     repositoryPath,
     password,
@@ -213,6 +213,7 @@ Stream<Node> fileList(
   ));
 
   DateTime? snapshotTime;
+  final List<Node> snapshotsNodes = [];
   await for (final data in loadFileTask.stream) {
     switch (data) {
       case Msg<LsOutput> value:
@@ -226,16 +227,18 @@ Stream<Node> fileList(
             snapshotsTime: snapshotTime!,
             modificationTime: DateTime.parse(value.data.mtime!),
           );
-          yield node;
+          snapshotsNodes.add(node);
         } else if (value.data.messageType == "snapshot") {
           snapshotTime = DateTime.parse(value.data.time!);
         }
       case MakeWay<LsOutput>():
         snapshotTime = null;
+        snapshotsNodes.clear();
       case Done<LsOutput>():
-        return;
+        return snapshotsNodes;
       case Cancel<LsOutput>():
-        return;
+        return null;
     }
   }
+  return null;
 }

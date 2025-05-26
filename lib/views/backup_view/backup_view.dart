@@ -105,17 +105,14 @@ class _BackupViewState extends State<BackupView> {
       _nodesStreamController.add(nodes);
     }
 
-    snapshots?.forEach((v) async {
-      if (!db.contains(v.id)) {
-        final List<Node> snapshotsNodes = [];
-        await for (final v in fileList(
-          widget.loginContext.savePath,
-          v.id,
-          widget.loginContext.password,
-          context,
-        )) {
-          snapshotsNodes.add(v);
-        }
+    snapshots?.where((v) => !db.contains(v.id)).forEach((v) async {
+      final snapshotsNodes = await fileList(
+        widget.loginContext.savePath,
+        v.id,
+        widget.loginContext.password,
+        context,
+      );
+      if (snapshotsNodes != null) {
         db.addSnapshot(snapshotsNodes);
         db.save();
 

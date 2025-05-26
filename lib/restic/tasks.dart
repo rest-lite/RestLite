@@ -105,96 +105,8 @@ class LoadFileTask extends ResticTask<LsOutput> {
   String repositoryPath;
   String snapshotID;
   String password;
-  Set<String> paths;
   final String _name;
   LoadFileTask(
-    this._name,
-    this.paths,
-    this.repositoryPath,
-    this.password,
-    this.snapshotID,
-  );
-
-  final log = Logger("Load File Task");
-
-  @override
-  bool get concurrent => true;
-  @override
-  String get name => _name;
-  @override
-  String? get description =>
-      "restic -r $repositoryPath ls $snapshotID --long --no-lock ${paths.join(" ")}";
-
-  @override
-  Stream<LsOutput> start() async* {
-    process = Process.start(
-      resticPath,
-      [
-        '-r',
-        repositoryPath,
-        "ls",
-        snapshotID,
-        "--long",
-        "--no-lock",
-        "--json",
-        ...paths
-      ],
-      environment: {
-        resticPassword: password,
-      },
-      mode: ProcessStartMode.normal,
-    );
-
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
-        createJsonTransformer<LsOutput>(LsOutput.fromJson, log.severe));
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    final mergedStream = MergeStream<LsOutput>([stdoutStream]);
-
-    await for (var line in mergedStream) {
-      yield line;
-    }
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1:
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
-    }
-  }
-
-  @override
-  Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    sendCtrlCEvent(pid);
-  }
-}
-
-class LoadFileTask_ extends ResticTask<LsOutput> {
-  Future<Process>? process;
-  String repositoryPath;
-  String snapshotID;
-  String password;
-  final String _name;
-  LoadFileTask_(
     this._name,
     this.repositoryPath,
     this.password,
@@ -244,9 +156,7 @@ class LoadFileTask_ extends ResticTask<LsOutput> {
       log.severe(multiLineJson);
     });
 
-    final mergedStream = MergeStream<LsOutput>([stdoutStream]);
-
-    await for (var line in mergedStream) {
+    await for (var line in stdoutStream) {
       yield line;
     }
 
