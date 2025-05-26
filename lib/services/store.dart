@@ -44,8 +44,8 @@ class NodeVersion {
   proto.NodeVersion _toProto() {
     final msg = proto.NodeVersion()
       ..snapshotId = snapshotID
-      ..snapshotsTimeMs = Int64(snapshotsTime.microsecondsSinceEpoch)
-      ..modificationTimeMs = Int64(modificationTime.millisecondsSinceEpoch);
+      ..snapshotsTimeUs = Int64(snapshotsTime.microsecondsSinceEpoch)
+      ..modificationTimeUs = Int64(modificationTime.microsecondsSinceEpoch);
     if (size != null) {
       msg.size = Int64(size!);
     }
@@ -55,15 +55,15 @@ class NodeVersion {
   factory NodeVersion._fromProto(proto.NodeVersion msg) {
     return NodeVersion(
       size: msg.hasSize() ? msg.size.toInt() : null,
-      snapshotsTime: DateTime.fromMillisecondsSinceEpoch(
-        msg.snapshotsTimeMs.toInt(),
+      snapshotsTime: DateTime.fromMicrosecondsSinceEpoch(
+        msg.snapshotsTimeUs.toInt(),
         isUtc: true,
-      ).toLocal(),
+      ),
       snapshotID: msg.snapshotId,
-      modificationTime: DateTime.fromMillisecondsSinceEpoch(
-        msg.modificationTimeMs.toInt(),
+      modificationTime: DateTime.fromMicrosecondsSinceEpoch(
+        msg.modificationTimeUs.toInt(),
         isUtc: true,
-      ).toLocal(),
+      ),
     );
   }
 }
@@ -239,10 +239,7 @@ class InMemoryStore {
     await tmpFile.parent.create(recursive: true);
 
     try {
-      final raf = await tmpFile.open(mode: FileMode.write);
-      await raf.writeFrom(bytes);
-      await raf.flush();
-      await raf.close();
+      await tmpFile.writeAsBytes(bytes, flush: true);
 
       await tmpFile.rename(targetPath);
     } catch (e) {
@@ -256,6 +253,7 @@ class InMemoryStore {
   Future<void> load() async {
     final file = File(await nodesPath);
     if (!await file.exists()) {
+      log.fine("file not exists");
       return;
     }
 

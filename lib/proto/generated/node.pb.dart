@@ -19,22 +19,22 @@ export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
 class NodeVersion extends $pb.GeneratedMessage {
   factory NodeVersion({
     $fixnum.Int64? size,
-    $fixnum.Int64? snapshotsTimeMs,
+    $fixnum.Int64? snapshotsTimeUs,
     $core.String? snapshotId,
-    $fixnum.Int64? modificationTimeMs,
+    $fixnum.Int64? modificationTimeUs,
   }) {
     final $result = create();
     if (size != null) {
       $result.size = size;
     }
-    if (snapshotsTimeMs != null) {
-      $result.snapshotsTimeMs = snapshotsTimeMs;
+    if (snapshotsTimeUs != null) {
+      $result.snapshotsTimeUs = snapshotsTimeUs;
     }
     if (snapshotId != null) {
       $result.snapshotId = snapshotId;
     }
-    if (modificationTimeMs != null) {
-      $result.modificationTimeMs = modificationTimeMs;
+    if (modificationTimeUs != null) {
+      $result.modificationTimeUs = modificationTimeUs;
     }
     return $result;
   }
@@ -44,9 +44,9 @@ class NodeVersion extends $pb.GeneratedMessage {
 
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(_omitMessageNames ? '' : 'NodeVersion', package: const $pb.PackageName(_omitMessageNames ? '' : 'store'), createEmptyInstance: create)
     ..aInt64(1, _omitFieldNames ? '' : 'size')
-    ..aInt64(2, _omitFieldNames ? '' : 'snapshotsTimeMs')
+    ..aInt64(2, _omitFieldNames ? '' : 'snapshotsTimeUs')
     ..aOS(3, _omitFieldNames ? '' : 'snapshotId')
-    ..aInt64(4, _omitFieldNames ? '' : 'modificationTimeMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'modificationTimeUs')
     ..hasRequiredFields = false
   ;
 
@@ -80,15 +80,15 @@ class NodeVersion extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearSize() => $_clearField(1);
 
-  /// 自 1970-01-01 UTC 起的毫秒数
+  /// 自 1970-01-01 UTC 起的微秒数
   @$pb.TagNumber(2)
-  $fixnum.Int64 get snapshotsTimeMs => $_getI64(1);
+  $fixnum.Int64 get snapshotsTimeUs => $_getI64(1);
   @$pb.TagNumber(2)
-  set snapshotsTimeMs($fixnum.Int64 v) { $_setInt64(1, v); }
+  set snapshotsTimeUs($fixnum.Int64 v) { $_setInt64(1, v); }
   @$pb.TagNumber(2)
-  $core.bool hasSnapshotsTimeMs() => $_has(1);
+  $core.bool hasSnapshotsTimeUs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearSnapshotsTimeMs() => $_clearField(2);
+  void clearSnapshotsTimeUs() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.String get snapshotId => $_getSZ(2);
@@ -100,13 +100,13 @@ class NodeVersion extends $pb.GeneratedMessage {
   void clearSnapshotId() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $fixnum.Int64 get modificationTimeMs => $_getI64(3);
+  $fixnum.Int64 get modificationTimeUs => $_getI64(3);
   @$pb.TagNumber(4)
-  set modificationTimeMs($fixnum.Int64 v) { $_setInt64(3, v); }
+  set modificationTimeUs($fixnum.Int64 v) { $_setInt64(3, v); }
   @$pb.TagNumber(4)
-  $core.bool hasModificationTimeMs() => $_has(3);
+  $core.bool hasModificationTimeUs() => $_has(3);
   @$pb.TagNumber(4)
-  void clearModificationTimeMs() => $_clearField(4);
+  void clearModificationTimeUs() => $_clearField(4);
 }
 
 class NodeHistory extends $pb.GeneratedMessage {

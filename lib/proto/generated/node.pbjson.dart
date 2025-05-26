@@ -18,17 +18,17 @@ const NodeVersion$json = {
   '1': 'NodeVersion',
   '2': [
     {'1': 'size', '3': 1, '4': 1, '5': 3, '10': 'size'},
-    {'1': 'snapshots_time_ms', '3': 2, '4': 1, '5': 3, '10': 'snapshotsTimeMs'},
+    {'1': 'snapshots_time_us', '3': 2, '4': 1, '5': 3, '10': 'snapshotsTimeUs'},
     {'1': 'snapshot_id', '3': 3, '4': 1, '5': 9, '10': 'snapshotId'},
-    {'1': 'modification_time_ms', '3': 4, '4': 1, '5': 3, '10': 'modificationTimeMs'},
+    {'1': 'modification_time_us', '3': 4, '4': 1, '5': 3, '10': 'modificationTimeUs'},
   ],
 };
 
 /// Descriptor for `NodeVersion`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List nodeVersionDescriptor = $convert.base64Decode(
-    'CgtOb2RlVmVyc2lvbhISCgRzaXplGAEgASgDUgRzaXplEioKEXNuYXBzaG90c190aW1lX21zGA'
-    'IgASgDUg9zbmFwc2hvdHNUaW1lTXMSHwoLc25hcHNob3RfaWQYAyABKAlSCnNuYXBzaG90SWQS'
-    'MAoUbW9kaWZpY2F0aW9uX3RpbWVfbXMYBCABKANSEm1vZGlmaWNhdGlvblRpbWVNcw==');
+    'CgtOb2RlVmVyc2lvbhISCgRzaXplGAEgASgDUgRzaXplEioKEXNuYXBzaG90c190aW1lX3VzGA'
+    'IgASgDUg9zbmFwc2hvdHNUaW1lVXMSHwoLc25hcHNob3RfaWQYAyABKAlSCnNuYXBzaG90SWQS'
+    'MAoUbW9kaWZpY2F0aW9uX3RpbWVfdXMYBCABKANSEm1vZGlmaWNhdGlvblRpbWVVcw==');
 
 @$core.Deprecated('Use nodeHistoryDescriptor instead')
 const NodeHistory$json = {
