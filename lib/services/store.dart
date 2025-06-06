@@ -228,26 +228,40 @@ class InMemoryStore {
     return store;
   }
 
+  bool _saveInProgress = false;
+  bool _savePending = false;
+
   /// 数据先写入同一目录中的临时文件，再进行重命名，保证原子性
+  /// 如果有并发的 save 调用，只保留“最后一次”真正写文件。
   Future<void> save() async {
-    final Uint8List bytes = _toProto().writeToBuffer();
-
-    final String targetPath = await nodesPath;
-    final String tmpPath = '$targetPath.tmp';
-
-    final tmpFile = File(tmpPath);
-    await tmpFile.parent.create(recursive: true);
-
-    try {
-      await tmpFile.writeAsBytes(bytes, flush: true);
-
-      await tmpFile.rename(targetPath);
-    } catch (e) {
-      if (await tmpFile.exists()) {
-        await tmpFile.delete();
-      }
-      rethrow;
+    if (_saveInProgress) {
+      _savePending = true;
+      return;
     }
+    _saveInProgress = true;
+
+    do {
+      _savePending = false;
+
+      final Uint8List bytes = _toProto().writeToBuffer();
+      final String targetPath = await nodesPath;
+      final String tmpPath = '$targetPath.tmp';
+
+      final tmpFile = File(tmpPath);
+      await tmpFile.parent.create(recursive: true);
+
+      try {
+        await tmpFile.writeAsBytes(bytes, flush: true);
+        await tmpFile.rename(targetPath);
+      } catch (e) {
+        if (await tmpFile.exists()) {
+          await tmpFile.delete();
+        }
+        rethrow;
+      }
+    } while (_savePending);
+
+    _saveInProgress = false;
   }
 
   Future<void> load() async {
