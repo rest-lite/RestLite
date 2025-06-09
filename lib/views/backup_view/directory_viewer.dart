@@ -50,12 +50,7 @@ class DirectoryViewer extends StatelessWidget {
                   ?.map(
                       (child) => _buildDirectoryItem(child, depth + 1, context))
                   .toList() ??
-              [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  child: const CircularProgressIndicator(),
-                )
-              ],
+              [],
           onExpansionChanged: (expanding) {
             if (node.children == null && expanding) loadDirectory(node.path);
           },
@@ -81,6 +76,11 @@ class DirectoryViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (root.children?.isEmpty ?? true) {
+      return Center(
+        child: Text(context.tr("backup_view.no_snapshots")),
+      );
+    }
     return ListView(
       children: [_buildDirectoryItem(root, 0, context)],
     );

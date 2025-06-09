@@ -17,6 +17,8 @@ import '../../services/periodic.dart';
 import '../../services/restic.dart';
 import '../../services/store.dart';
 import 'directory_viewer.dart';
+import 'snack_bar.dart';
+import 'target_empty_dialog.dart';
 import 'util.dart';
 
 final log = Logger('Backup View');
@@ -37,11 +39,9 @@ class BackupView extends StatefulWidget {
 }
 
 class _BackupViewState extends State<BackupView> {
-  final _nodesStreamController = StreamController<Set<Node>>();
-  final _backingUpStreamController = StreamController<BackupOutput>();
+  // 定时任务监听
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
-  late final Set<String> focusDir;
 
   @override
   void initState() {
@@ -50,7 +50,6 @@ class _BackupViewState extends State<BackupView> {
       focusDir = widget.settingContext.backupPaths
           .map((v) => toLinuxStylePath(v))
           .toSet();
-      reloadSnapshot();
       _backupServiceSubscription = BackupService.onCycleFinished.listen((_) {
         reloadSnapshot();
       });
@@ -58,6 +57,8 @@ class _BackupViewState extends State<BackupView> {
           BackupRetentionCheckService.onCycleFinished.listen((_) {
         reloadSnapshot();
       });
+
+      reloadSnapshot();
     });
   }
 
@@ -78,7 +79,8 @@ class _BackupViewState extends State<BackupView> {
     super.dispose();
   }
 
-  final Set<Node> nodes = {};
+  // 文件节点流
+  final _nodesStreamController = StreamController<Set<Node>>();
   late final _nodesStream = _nodesStreamController.stream
       .throttleTime(
     const Duration(milliseconds: 500),
@@ -88,15 +90,19 @@ class _BackupViewState extends State<BackupView> {
     return await Isolate.run(() => buildDirectoryTree(data));
   });
   List<Snapshot>? snapshots;
+  late final Set<String> focusDir;
 
+  /// 重新载入快照信息
   Future<void> reloadSnapshot() async {
+    final _focusDir = focusDir.toSet();
+
     snapshots = await snapshotList(
       widget.loginContext.savePath,
       widget.loginContext.password,
       context,
     );
 
-    // 刷新snapshots信息
+    // 刷新显示的snapshots信息
     setState(() {});
 
     if (snapshots?.isEmpty ?? false) {
@@ -105,26 +111,36 @@ class _BackupViewState extends State<BackupView> {
       _nodesStreamController.add(nodes);
     }
 
-    snapshots?.where((v) => !db.contains(v.id)).forEach((v) async {
-      final snapshotsNodes = await fileList(
+    // 记载未记录的快照信息
+    final tasks = snapshots?.where((v) => !db.contains(v.id)).map((v) async {
+      return fileList(
         widget.loginContext.savePath,
         v.id,
         widget.loginContext.password,
         context,
       );
+    });
+
+    tasks?.forEach((v) async {
+      final snapshotsNodes = await v;
       if (snapshotsNodes != null) {
         db.addSnapshot(snapshotsNodes);
         db.save();
 
+        // 刷新nodes
         nodes.clear();
-        loadDir(focusDir);
+        loadDir(_focusDir);
       }
     });
 
+    // 刷新nodes
     nodes.clear();
-    loadDir(focusDir);
+    loadDir(_focusDir);
   }
 
+  final Set<Node> nodes = {};
+
+  /// 加载目录至nodes
   void loadDir(Set<String> paths) async {
     for (final path in paths) {
       final v = db.getDir(path);
@@ -133,15 +149,18 @@ class _BackupViewState extends State<BackupView> {
     }
   }
 
+  // 备份事件流
+  final _backingUpStreamController = StreamController<BackupOutput>();
   late final _backingUpStream = _backingUpStreamController.stream.throttleTime(
-    const Duration(milliseconds: 500),
+    const Duration(milliseconds: 100),
     trailing: true,
   );
   bool _isBackingUp = false;
   TaskControl<BackupOutput>? backupTask;
+
   Future<void> _backup() async {
     if (widget.settingContext.backupPaths.isEmpty) {
-      _showTargetEmptyDialog();
+      showTargetEmptyDialog(context);
       return;
     }
     setState(() {
@@ -158,31 +177,11 @@ class _BackupViewState extends State<BackupView> {
       switch (data) {
         case Msg<BackupOutput> value:
           _backingUpStreamController.add(value.data);
-          break;
         case MakeWay<BackupOutput>():
-          break;
         case Done<BackupOutput>():
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(context.tr("backup_view.backup_success")),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            action: SnackBarAction(
-              label: context.tr("ok"),
-              onPressed: () {},
-              textColor: Theme.of(context).colorScheme.onPrimary,
-            ),
-          ));
-          break;
+          showBackupSuccessSnackBar(context);
         case Cancel<BackupOutput>():
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(context.tr("backup_view.backup_cancel")),
-            backgroundColor: Theme.of(context).colorScheme.secondary,
-            action: SnackBarAction(
-              label: context.tr("ok"),
-              onPressed: () {},
-              textColor: Theme.of(context).colorScheme.onSecondary,
-            ),
-          ));
-          break;
+          showBackupCancelSnackBar(context);
       }
     }
 
@@ -192,7 +191,7 @@ class _BackupViewState extends State<BackupView> {
     });
   }
 
-  void _cancel() {
+  void _cancelBackup() {
     backupTask?.cancel();
     setState(() {
       _isBackingUp = false;
@@ -208,7 +207,7 @@ class _BackupViewState extends State<BackupView> {
           backingUpStream: _backingUpStream,
           snapshotNumber: snapshots?.length ?? 0,
           backup: _backup,
-          cancel: _cancel,
+          cancel: _cancelBackup,
         ),
         Expanded(
             child: StreamBuilder(
@@ -231,34 +230,6 @@ class _BackupViewState extends State<BackupView> {
           },
         )),
       ],
-    );
-  }
-
-  Future<void> _showTargetEmptyDialog() async {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title:
-              Text(context.tr("backup_view.backup_target_empty_dialog_title")),
-          content: SingleChildScrollView(
-            child: ListBody(
-              children: <Widget>[
-                Text(context.tr("backup_view.backup_target_empty_dialog_text")),
-              ],
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              child: Text(context.tr("confirm")),
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-            ),
-          ],
-        );
-      },
     );
   }
 }
