@@ -5,43 +5,62 @@ on:
     branches:
       - master
 
+env:
+  RESTIC_VERSION: "0.17.3"
+
 jobs:
-  update-flutter-cache:
-    name: Update flutter cache
-    runs-on: windows-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v2
-
-      - name: Set up Flutter environment with caching
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - run: flutter --version
-
-  update-restic-cache:
-    name: Update restic cache
-    env:
-      RESTIC_VERSION: '0.17.3'
+  update-codegen-cache:
+    name: Update flutter_rust_bridge_codegen Cache
     runs-on: ubuntu-latest
     steps:
-      - name: Cache restic binary
-        uses: actions/cache@v4
+      - uses: actions/checkout@v3
+
+      - name: Set up Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache flutter_rust_bridge_codegen & Cargo registry
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/flutter_rust_bridge_codegen
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: frb-codegen-${{ runner.os }}
+          restore-keys: |
+            frb-codegen
+
+      - name: Install flutter_rust_bridge_codegen if missing
+        shell: bash
+        run: |
+          if ! command -v flutter_rust_bridge_codegen >/dev/null ; then
+            echo "📦 Cache miss—running cargo install"
+            cargo install flutter_rust_bridge_codegen
+            cargo install cargo-expand
+          else
+            echo "✅ flutter_rust_bridge_codegen already cached."
+          fi
+
+      - name: Verify flutter_rust_bridge_codegen
+        run: flutter_rust_bridge_codegen --version
+
+  update-restic-cache:
+    name: Update Restic Cache
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
         with:
           path: restic.exe
           key: restic-${{ env.RESTIC_VERSION }}
 
-      - name: Download and extract restic binary if not cached
+      - name: Download restic if cache miss
         run: |
           if [ ! -f restic.exe ]; then
             url="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_windows_amd64.zip"
-            echo "Downloading restic from $url"
+            echo "📦 Downloading restic from $url"
             curl -LO $url
             unzip -o restic_${RESTIC_VERSION}_windows_amd64.zip -d .
             mv restic_${RESTIC_VERSION}_windows_amd64.exe restic.exe
             rm -rf restic_${RESTIC_VERSION}_windows_amd64.zip
           else
-            echo "Restic binary already cached."
+            echo "✅ Restic binary already cached."
           fi

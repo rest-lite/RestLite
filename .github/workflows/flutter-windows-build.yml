@@ -3,52 +3,119 @@ name: Flutter Windows Build
 on:
   push:
     tags:
-      - 'v*.*.*'
+      - "v*.*.*"
+
+env:
+  RESTIC_VERSION: "0.17.3"
+  TOP_LEVEL_DIR_NAME: "rest_lite"
+  ASSET_NAME: "rest_lite_windows_x64.zip"
 
 jobs:
-  build:
-    runs-on: windows-latest
+  codegen:
+    name: Generate Code
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v3
 
-      - name: Set up Flutter environment with caching
+      - name: Set up Rust toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Cache flutter_rust_bridge_codegen & Cargo registry
+        uses: actions/cache@v3
+        with:
+          path: |
+            ~/.cargo/bin/flutter_rust_bridge_codegen
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: frb-codegen-${{ runner.os }}
+          restore-keys: |
+            frb-codegen
+
+      - name: Install flutter_rust_bridge_codegen if missing
+        shell: bash
+        run: |
+          if ! command -v flutter_rust_bridge_codegen >/dev/null ; then
+            echo "📦 Cache miss—running cargo install"
+            cargo install flutter_rust_bridge_codegen
+            cargo install cargo-expand
+          else
+            echo "✅ flutter_rust_bridge_codegen already cached."
+          fi
+
+      - name: Set up Flutter (cache)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
+      - name: Generate flutter_rust_bridge bindings
+        run: flutter_rust_bridge_codegen generate
+
+      - name: Upload generated FRB bindings
+        uses: actions/upload-artifact@v4
+        with:
+          name: frb-bindings
+          # https://cjycode.com/flutter_rust_bridge/guides/how-to/gitignore
+          path: |
+            lib/src/rust/*
+            rust/src/frb_generated*
+            frb_generated.h
+
+  build:
+    name: Build Windows App
+    needs:
+      - codegen
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Download generated FRB bindings
+        uses: actions/download-artifact@v4
+        with:
+          name: frb-bindings
+          path: .
+
+      - name: Set up Flutter (cache)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Verify Flutter
+        run: flutter --version
+
       - name: Build Flutter Windows app
         run: flutter build windows --release
 
-      - name: Upload build artifact
+      - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
           name: build-output
           path: build/windows/x64/runner/Release
 
   download_restic:
+    name: Download & Cache Restic
     runs-on: ubuntu-latest
-    env:
-      RESTIC_VERSION: '0.17.3'
     steps:
       - name: Cache restic binary
-        uses: actions/cache@v4
+        uses: actions/cache@v3
         with:
           path: restic.exe
           key: restic-${{ env.RESTIC_VERSION }}
 
-      - name: Download and extract restic binary if not cached
+      - name: Download restic if cache miss
         run: |
           if [ ! -f restic.exe ]; then
             url="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_windows_amd64.zip"
-            echo "Downloading restic from $url"
+            echo "📦 Downloading restic from $url"
             curl -LO $url
             unzip -o restic_${RESTIC_VERSION}_windows_amd64.zip -d .
             mv restic_${RESTIC_VERSION}_windows_amd64.exe restic.exe
             rm -rf restic_${RESTIC_VERSION}_windows_amd64.zip
           else
-            echo "Restic binary already cached."
+            echo "✅ Restic binary already cached."
           fi
 
       - name: Upload restic binary artifact
@@ -61,7 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [download_restic, build]
     env:
-      TOP_LEVEL_DIR_NAME: 'rest_lite'
+      TOP_LEVEL_DIR_NAME: "rest_lite"
     steps:
       - name: Download restic artifact
         uses: actions/download-artifact@v4
@@ -104,5 +171,5 @@ jobs:
         with:
           upload_url: ${{ steps.create_release.outputs.upload_url }}
           asset_path: ./release.zip
-          asset_name: rest_lite_windows_x64.zip
+          asset_name: ${{ env.ASSET_NAME }}
           asset_content_type: application/zip
