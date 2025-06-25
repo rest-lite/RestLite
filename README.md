@@ -4,7 +4,7 @@
 
 RestLite是适用于windows平台的文件备份工具，提供简单直观的定时备份与恢复功能。
 
-本质为[restic](https://github.com/restic/restic) GUI
+使用[restic](https://github.com/restic/restic)进行备份及还原，[rustic_core](https://github.com/rustic-rs/rustic_core)浏览快照文件。
 
 ![备份页面](doc/img/backup_view.zh.png)
 

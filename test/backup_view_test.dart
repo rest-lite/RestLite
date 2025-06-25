@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rest_lite/services/store.dart';
 import 'package:rest_lite/views/backup_view/util.dart';
 
 void main() {
@@ -13,14 +12,16 @@ void main() {
 
     test('单个节点测试', () {
       final dt = DateTime(2020, 1, 1);
-      final node = Node(
+      final node = NodeHistory(
         name: 'fileA',
         type: 'file',
         path: '/C/Users/userA/Desktop/fileA',
-        size: 100,
-        snapshotID: 's1',
-        snapshotsTime: dt,
-        modificationTime: dt,
+        versions: [
+          NodeVersion(
+            size: 100,
+            modificationTime: dt,
+          ),
+        ],
       );
       final tree = buildDirectoryTree({node});
 
@@ -45,15 +46,17 @@ void main() {
     test('多个节点构建目录树', () {
       final dt = DateTime(2020, 1, 1);
 
-      Node createNode(String type, String name, String path) {
-        return Node(
+      NodeHistory createNode(String type, String name, String path) {
+        return NodeHistory(
           name: name,
           type: type,
           path: path,
-          size: 100,
-          snapshotID: 's1',
-          snapshotsTime: dt,
-          modificationTime: dt,
+          versions: [
+            NodeVersion(
+              size: 100,
+              modificationTime: dt,
+            ),
+          ],
         );
       }
 
@@ -80,14 +83,14 @@ void main() {
                 path: "/C/Users/userC",
                 isDirectory: true,
                 snapshots: {
-                  SnapshotInfo("s1", null, dt, dt)
+                  DirectoryVersion(null, dt)
                 },
                 children: [
                   DirectoryNode(
                       name: "fileA",
                       path: "/C/Users/userC/fileA",
                       isDirectory: false,
-                      snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                      snapshots: {DirectoryVersion(100, dt)},
                       children: null),
                 ]),
             DirectoryNode(
@@ -95,14 +98,14 @@ void main() {
                 path: "/C/Users/userD",
                 isDirectory: true,
                 snapshots: {
-                  SnapshotInfo("s1", null, dt, dt)
+                  DirectoryVersion(null, dt)
                 },
                 children: [
                   DirectoryNode(
                       name: "fileA",
                       path: "/C/Users/userD/fileA",
                       isDirectory: false,
-                      snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                      snapshots: {DirectoryVersion(100, dt)},
                       children: null),
                 ]),
             DirectoryNode(
@@ -110,20 +113,20 @@ void main() {
                 path: "/C/Users/userA/Desktop",
                 isDirectory: true,
                 snapshots: {
-                  SnapshotInfo("s1", null, dt, dt)
+                  DirectoryVersion(null, dt)
                 },
                 children: [
                   DirectoryNode(
                       name: "fileA",
                       path: "/C/Users/userA/Desktop/fileA",
                       isDirectory: false,
-                      snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                      snapshots: {DirectoryVersion(100, dt)},
                       children: null),
                   DirectoryNode(
                       name: "fileB",
                       path: "/C/Users/userA/Desktop/fileB",
                       isDirectory: false,
-                      snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                      snapshots: {DirectoryVersion(100, dt)},
                       children: null)
                 ]),
             DirectoryNode(
@@ -131,28 +134,28 @@ void main() {
                 path: "/C/Users/userB/Desktop",
                 isDirectory: true,
                 snapshots: {
-                  SnapshotInfo("s1", null, dt, dt)
+                  DirectoryVersion(null, dt)
                 },
                 children: [
                   DirectoryNode(
                       name: "fileA",
                       path: "/C/Users/userB/Desktop/fileA",
                       isDirectory: false,
-                      snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                      snapshots: {DirectoryVersion(100, dt)},
                       children: null),
                   DirectoryNode(
                       name: "dirA",
                       path: "/C/Users/userB/Desktop/dirA",
                       isDirectory: true,
                       snapshots: {
-                        SnapshotInfo("s1", null, dt, dt)
+                        DirectoryVersion(null, dt)
                       },
                       children: [
                         DirectoryNode(
                             name: "fileA",
                             path: "/C/Users/userB/Desktop/dirA/fileA",
                             isDirectory: false,
-                            snapshots: {SnapshotInfo("s1", 100, dt, dt)},
+                            snapshots: {DirectoryVersion(100, dt)},
                             children: null)
                       ])
                 ]),
@@ -182,40 +185,6 @@ void main() {
       }
 
       compareTrees(tree, want, "/");
-    });
-
-    test('重复节点应合并快照信息', () {
-      final dt = DateTime(2020, 1, 1);
-      final node1 = Node(
-        name: 'fileA',
-        type: 'file',
-        path: '/C/Users/userA/Desktop/fileA',
-        size: 100,
-        snapshotID: 's1',
-        snapshotsTime: dt,
-        modificationTime: dt,
-      );
-      final node2 = Node(
-        name: 'fileA',
-        type: 'file',
-        path: '/C/Users/userA/Desktop/fileA',
-        size: 150,
-        snapshotID: 's2',
-        snapshotsTime: dt,
-        modificationTime: dt,
-      );
-
-      final tree = buildDirectoryTree({node1, node2});
-      // 先获取父目录节点 "/C/Users/userA/Desktop"
-      final parentDir = tree.children!.firstWhere(
-          (n) => n.path == '/C/Users/userA/Desktop',
-          orElse: () => throw '缺少目录 /C/Users/userA/Desktop');
-      // 在该目录下找到 fileA 节点
-      final fileNode = parentDir.children!.firstWhere(
-          (n) => n.path == '/C/Users/userA/Desktop/fileA',
-          orElse: () => throw '缺少文件 /C/Users/userA/Desktop/fileA');
-      // 快照版本数量应为 2
-      expect(fileNode.snapshots.length, 2);
     });
   });
 }

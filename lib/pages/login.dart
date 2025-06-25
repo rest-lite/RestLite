@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:logging/logging.dart';
-import 'package:rest_lite/services/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../restic/core.dart'; // 用于路径选择
@@ -125,7 +124,6 @@ class _LoginState extends State<Login> {
           }
           break;
         case RepositoryStatus.ok:
-          await db.load();
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.tr("success")),
             backgroundColor: Theme.of(context).colorScheme.primary,

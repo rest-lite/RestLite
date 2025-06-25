@@ -1,24 +1,38 @@
-import 'dart:async';
 import 'dart:developer';
 
-import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/widgets.dart';
-import 'package:rest_lite/restic/task_manager.dart';
+import 'package:logging/logging.dart';
 
-import '../../restic/json_type.dart';
-import '../../restic/tasks.dart';
-import '../../services/restic.dart';
-import '../../services/store.dart';
+final log = Logger("Backup View Util");
 
-class SnapshotInfo {
-  String id;
+class NodeVersion {
+  final int? size;
+  final DateTime modificationTime;
+
+  NodeVersion({
+    required this.size,
+    required this.modificationTime,
+  });
+}
+
+class NodeHistory {
+  final String name;
+  final String type;
+  final String path;
+  final List<NodeVersion> versions;
+
+  NodeHistory({
+    required this.name,
+    required this.type,
+    required this.path,
+    required this.versions,
+  });
+}
+
+class DirectoryVersion {
   int? size;
-  DateTime time;
   DateTime fileModificationTime;
-  SnapshotInfo(
-    this.id,
+  DirectoryVersion(
     this.size,
-    this.time,
     this.fileModificationTime,
   );
 }
@@ -27,9 +41,12 @@ class FileInfo {
   final String name;
   final String path;
   final bool isDirectory;
-  final Set<SnapshotInfo> snapshots;
 
-  FileInfo(this.name, this.path, this.isDirectory, this.snapshots);
+  FileInfo(
+    this.name,
+    this.path,
+    this.isDirectory,
+  );
 }
 
 class LoginContext {
@@ -43,7 +60,7 @@ class DirectoryNode {
   final String name;
   final String path;
   final bool isDirectory;
-  Set<SnapshotInfo> snapshots;
+  Set<DirectoryVersion> snapshots;
   List<DirectoryNode>? children;
 
   DirectoryNode({
@@ -72,10 +89,10 @@ class DirectoryNode {
 //   2.1.1. 如果包含已存在节点，建立父路径节点并加入已存在节点
 //          如果不包含已存在节点，建立父路径并加入根节点
 //  2.2. 如果目标节点不存在，建立目标节点
-//       如果目标节点已存在，向节点中添加快照信息
-DirectoryNode buildDirectoryTree(Set<Node> originNodes) {
+//       如果目标节点已存在，报错
+DirectoryNode buildDirectoryTree(Set<NodeHistory> originNodes) {
   final root = DirectoryNode(
-      isDirectory: true, name: '/', path: '/', snapshots: <SnapshotInfo>{});
+      isDirectory: true, name: '/', path: '/', snapshots: <DirectoryVersion>{});
   Map<String, DirectoryNode> pathToNode = {r"/": root};
   DirectoryNode tree = root;
 
@@ -107,14 +124,12 @@ DirectoryNode buildDirectoryTree(Set<Node> originNodes) {
             name: parts.sublist(i, parentIndex).join("/"),
             path: parentPath,
             isDirectory: true,
-            snapshots: <SnapshotInfo>{
-              SnapshotInfo(
-                originNode.snapshotID,
-                null,
-                originNode.snapshotsTime,
-                originNode.modificationTime,
-              )
-            },
+            snapshots: originNode.versions
+                .map((v) => DirectoryVersion(
+                      v.size,
+                      v.modificationTime,
+                    ))
+                .toSet(),
           );
 
           pathToNode[parentPath] = node;
@@ -131,25 +146,18 @@ DirectoryNode buildDirectoryTree(Set<Node> originNodes) {
         name: originNode.name,
         path: originNode.path,
         isDirectory: originNode.type == "dir",
-        snapshots: <SnapshotInfo>{
-          SnapshotInfo(
-            originNode.snapshotID,
-            originNode.size,
-            originNode.snapshotsTime,
-            originNode.modificationTime,
-          )
-        },
+        snapshots: originNode.versions
+            .map((v) => DirectoryVersion(
+                  v.size,
+                  v.modificationTime,
+                ))
+            .toSet(),
       );
       pathToNode[originNode.path] = node;
       pathToNode[parentPath]!.children ??= [];
       pathToNode[parentPath]!.children!.add(node);
     } else {
-      pathToNode[originNode.path]!.snapshots.add(SnapshotInfo(
-            originNode.snapshotID,
-            originNode.size,
-            originNode.snapshotsTime,
-            originNode.modificationTime,
-          ));
+      log.severe("目标节点已存在: ${originNode.path}");
     }
   }
   inspect(tree);
@@ -157,26 +165,10 @@ DirectoryNode buildDirectoryTree(Set<Node> originNodes) {
   return tree;
 }
 
-Future<List<Snapshot>> snapshotList(
-  String repositoryPath,
-  String password,
-  BuildContext context,
-) async {
-  final task = resticService.addTask(LoadSnapshotsTask(
-      context.tr("backup_view.load_snapshots_list_task_name"),
-      repositoryPath,
-      password));
-
-  await for (final out in task.stream) {
-    if (out is Msg<List<Snapshot>>) return out.data;
-  }
-  return [];
-}
-
 // 删除所有中间目录节点
-void removeFitDir(Set<Node> nodes) {
+void removeFitDir(Set<NodeHistory> nodes) {
   // 1. 去重：保留最后出现的同路径节点
-  final uniqueMap = <String, Node>{};
+  final uniqueMap = <String, NodeHistory>{};
   for (var node in nodes) {
     uniqueMap[node.path] = node;
   }
@@ -197,48 +189,4 @@ void removeFitDir(Set<Node> nodes) {
   // 3. 一次性过滤：移除所有需删除的目录
   nodes.retainWhere(
       (node) => !(node.type == 'dir' && dirsToRemove.contains(node.path)));
-}
-
-Future<List<Node>?> fileList(
-  String repositoryPath,
-  String snapshotID,
-  String password,
-  BuildContext context,
-) async {
-  final loadFileTask = resticService.addTask(LoadFileTask(
-    context.tr("backup_view.load_snapshots_file_task_name"),
-    repositoryPath,
-    password,
-    snapshotID,
-  ));
-
-  DateTime? snapshotTime;
-  final List<Node> snapshotsNodes = [];
-  await for (final data in loadFileTask.stream) {
-    switch (data) {
-      case Msg<LsOutput> value:
-        if (value.data.messageType == "node") {
-          final node = Node(
-            name: value.data.name!,
-            size: value.data.size,
-            type: value.data.type!,
-            path: value.data.path!,
-            snapshotID: snapshotID,
-            snapshotsTime: snapshotTime!,
-            modificationTime: DateTime.parse(value.data.mtime!),
-          );
-          snapshotsNodes.add(node);
-        } else if (value.data.messageType == "snapshot") {
-          snapshotTime = DateTime.parse(value.data.time!);
-        }
-      case MakeWay<LsOutput>():
-        snapshotTime = null;
-        snapshotsNodes.clear();
-      case Done<LsOutput>():
-        return snapshotsNodes;
-      case Cancel<LsOutput>():
-        return null;
-    }
-  }
-  return null;
 }

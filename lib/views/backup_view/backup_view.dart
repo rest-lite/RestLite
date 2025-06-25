@@ -15,7 +15,7 @@ import '../../restic/json_type.dart';
 import '../../restic/tasks.dart';
 import '../../services/periodic.dart';
 import '../../services/restic.dart';
-import '../../services/store.dart';
+import '../../src/rust/api/rustic.dart' as r;
 import 'directory_viewer.dart';
 import 'snack_bar.dart';
 import 'target_empty_dialog.dart';
@@ -39,9 +39,11 @@ class BackupView extends StatefulWidget {
 }
 
 class _BackupViewState extends State<BackupView> {
-  // 定时任务监听
+  final _nodesStreamController = StreamController<Set<NodeHistory>>();
+  final _backingUpStreamController = StreamController<BackupOutput>();
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
+  late final Set<String> focusDir;
 
   @override
   void initState() {
@@ -50,6 +52,7 @@ class _BackupViewState extends State<BackupView> {
       focusDir = widget.settingContext.backupPaths
           .map((v) => toLinuxStylePath(v))
           .toSet();
+      reloadSnapshot();
       _backupServiceSubscription = BackupService.onCycleFinished.listen((_) {
         reloadSnapshot();
       });
@@ -57,8 +60,6 @@ class _BackupViewState extends State<BackupView> {
           BackupRetentionCheckService.onCycleFinished.listen((_) {
         reloadSnapshot();
       });
-
-      reloadSnapshot();
     });
   }
 
@@ -79,8 +80,7 @@ class _BackupViewState extends State<BackupView> {
     super.dispose();
   }
 
-  // 文件节点流
-  final _nodesStreamController = StreamController<Set<Node>>();
+  final Set<NodeHistory> nodes = {};
   late final _nodesStream = _nodesStreamController.stream
       .throttleTime(
     const Duration(milliseconds: 500),
@@ -89,20 +89,20 @@ class _BackupViewState extends State<BackupView> {
       .asyncMap((data) async {
     return await Isolate.run(() => buildDirectoryTree(data));
   });
-  List<Snapshot>? snapshots;
-  late final Set<String> focusDir;
+  List<r.SnapshotMetadata>? snapshots;
 
-  /// 重新载入快照信息
   Future<void> reloadSnapshot() async {
-    final _focusDir = focusDir.toSet();
+    // 载入快照元数据列表
+    final task = resticService.addTask(LoadSnapshotsTask(
+        context.tr("backup_view.load_snapshots_list_task_name"),
+        widget.loginContext.savePath,
+        widget.loginContext.password));
+    snapshots = await task.stream
+        .whereType<Msg<List<r.SnapshotMetadata>>>()
+        .map((msg) => msg.data)
+        .first;
 
-    snapshots = await snapshotList(
-      widget.loginContext.savePath,
-      widget.loginContext.password,
-      context,
-    );
-
-    // 刷新显示的snapshots信息
+    // 刷新snapshots信息
     setState(() {});
 
     if (snapshots?.isEmpty ?? false) {
@@ -111,46 +111,43 @@ class _BackupViewState extends State<BackupView> {
       _nodesStreamController.add(nodes);
     }
 
-    // 记载未记录的快照信息
-    final tasks = snapshots?.where((v) => !db.contains(v.id)).map((v) async {
-      return fileList(
-        widget.loginContext.savePath,
-        v.id,
-        widget.loginContext.password,
-        context,
-      );
-    });
-
-    tasks?.forEach((v) async {
-      final snapshotsNodes = await v;
-      if (snapshotsNodes != null) {
-        db.addSnapshot(snapshotsNodes);
-        db.save();
-
-        // 刷新nodes
-        nodes.clear();
-        loadDir(_focusDir);
-      }
-    });
-
-    // 刷新nodes
     nodes.clear();
-    loadDir(_focusDir);
+    loadDir(focusDir);
   }
 
-  final Set<Node> nodes = {};
+  Future<void> loadDir(Set<String> paths) async {
+    final futures = paths.map((path) async {
+      final task = resticService.addTask(LoadSubDirTask(
+        context.tr("backup_view.load_snapshots_file_task_name"),
+        widget.loginContext.savePath,
+        widget.loginContext.password,
+        path,
+      ));
 
-  /// 加载目录至nodes
-  void loadDir(Set<String> paths) async {
-    for (final path in paths) {
-      final v = db.getDir(path);
-      nodes.addAll(v);
+      final subDir = await task.stream
+          .whereType<Msg<Map<String, Set<r.Node>>>>()
+          .map((msg) => msg.data)
+          .first;
+
+      nodes.addAll(subDir.entries.map((v) {
+        return NodeHistory(
+          name: v.value.first.name,
+          type: v.value.first.nodeType is r.NodeType_Dir ? 'dir' : 'file',
+          path: v.key,
+          versions: v.value
+              .map((n) => NodeVersion(
+                    size: n.meta.size.toInt(),
+                    modificationTime: DateTime.parse(n.meta.mtime ?? ""),
+                  ))
+              .toList(),
+        );
+      }));
       _nodesStreamController.add(nodes);
-    }
+    });
+
+    await Future.wait(futures);
   }
 
-  // 备份事件流
-  final _backingUpStreamController = StreamController<BackupOutput>();
   late final _backingUpStream = _backingUpStreamController.stream.throttleTime(
     const Duration(milliseconds: 100),
     trailing: true,

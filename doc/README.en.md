@@ -4,7 +4,7 @@
 
 RestLite is a file backup tool for the Windows platform that offers a simple and intuitive way to perform scheduled backups and restores.
 
-It is essentially a GUI for [restic](https://github.com/restic/restic).
+Use [restic](https://github.com/restic/restic) for backup and restore, and [rustic_core](https://github.com/rustic-rs/rustic_core) to browse snapshot files.
 
 ![Backup Page](img/backup_view.en.png)
 

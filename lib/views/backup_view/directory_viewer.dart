@@ -20,7 +20,6 @@ class DirectoryViewer extends StatelessWidget {
       node.name,
       node.path,
       node.isDirectory,
-      node.snapshots,
     );
     showDetail(info);
   }
@@ -50,7 +49,12 @@ class DirectoryViewer extends StatelessWidget {
                   ?.map(
                       (child) => _buildDirectoryItem(child, depth + 1, context))
                   .toList() ??
-              [],
+              [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  child: const CircularProgressIndicator(),
+                )
+              ],
           onExpansionChanged: (expanding) {
             if (node.children == null && expanding) loadDirectory(node.path);
           },

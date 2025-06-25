@@ -26,3 +26,10 @@ String formatBytes(int bytes, [int decimals = 2]) {
   // 格式化结果，保留指定的小数位数
   return "${size.toStringAsFixed(decimals)} ${suffixes[i]}";
 }
+
+String formatDateTime(String dateTime) {
+  final DateTime parsedDateTime = DateTime.parse(dateTime).toLocal();
+  // 使用国际化格式化日期和时间
+  return "${parsedDateTime.year}-${parsedDateTime.month.toString().padLeft(2, '0')}-${parsedDateTime.day.toString().padLeft(2, '0')} "
+      "${parsedDateTime.hour.toString().padLeft(2, '0')}:${parsedDateTime.minute.toString().padLeft(2, '0')}";
+}

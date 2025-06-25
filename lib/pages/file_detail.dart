@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
+import '../src/rust/api/rustic.dart' as r;
 import '../util/string.dart';
 import '../views/backup_view/util.dart';
 import 'view_navigator.dart';
@@ -35,9 +36,25 @@ class _FileDetailState extends State<FileDetail> {
         fileName, filePath, snapshotID, selectedDirectory);
   }
 
+  final List<r.NodeHistory> nodeHistory = [];
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      var x = await r.nodeHistory(
+        repoPath: widget.loginContext!.savePath,
+        password: widget.loginContext!.password,
+        path: widget.fileInfo.path,
+      );
+      nodeHistory.addAll(x);
+      nodeHistory
+          .sort((a, b) => a.node.meta.mtime!.compareTo(b.node.meta.mtime!));
+      setState(() {});
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final snapshots = widget.fileInfo.snapshots.toList();
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -53,32 +70,41 @@ class _FileDetailState extends State<FileDetail> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-                child: ListView.builder(
-                    itemCount: snapshots.length,
-                    itemBuilder: (context, index) {
-                      final snapshot = snapshots[index];
-                      return Card(
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        child: ListTile(
-                          leading: const Icon(Icons.insert_drive_file),
-                          title: Text(context.tr(
-                              "file_detail.file_modification_time",
-                              namedArgs: {
-                                "date": snapshot.fileModificationTime.toString()
-                              })),
-                          subtitle: Text(snapshot.size == null
-                              ? context.tr("file_detail.unknown_file_size")
-                              : context.tr("file_detail.file_size", namedArgs: {
-                                  "size": formatBytes(snapshot.size!)
-                                })),
-                          trailing: ElevatedButton(
-                            onPressed: () => download(snapshot.id,
-                                widget.fileInfo.name, widget.fileInfo.path),
-                            child: Text(context.tr("file_detail.download")),
-                          ),
-                        ),
-                      );
-                    })),
+                child: nodeHistory.isEmpty
+                    ? const Center(
+                        child: CircularProgressIndicator(),
+                      )
+                    : ListView.builder(
+                        itemCount: nodeHistory.length,
+                        itemBuilder: (context, index) {
+                          final node = nodeHistory[index];
+                          return Card(
+                            margin: const EdgeInsets.symmetric(vertical: 8),
+                            child: ListTile(
+                              leading: const Icon(Icons.insert_drive_file),
+                              title: Text(context.tr(
+                                  "file_detail.file_modification_time",
+                                  namedArgs: {
+                                    "date":
+                                        formatDateTime(node.node.meta.mtime!)
+                                  })),
+                              subtitle: Text(node.node.meta.size.toInt() == 0
+                                  ? context.tr("file_detail.unknown_file_size")
+                                  : context.tr("file_detail.file_size",
+                                      namedArgs: {
+                                          "size": formatBytes(
+                                              node.node.meta.size.toInt())
+                                        })),
+                              trailing: ElevatedButton(
+                                onPressed: () => download(
+                                    node.snapshots.last.id,
+                                    widget.fileInfo.name,
+                                    widget.fileInfo.path),
+                                child: Text(context.tr("file_detail.download")),
+                              ),
+                            ),
+                          );
+                        })),
           ],
         ),
       ),

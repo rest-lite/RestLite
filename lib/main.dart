@@ -15,6 +15,7 @@ import 'services/periodic.dart';
 import 'services/restic.dart' as restic_service;
 import 'services/restic.dart';
 import 'services/logger.dart' as logger;
+import 'src/rust/frb_generated.dart';
 import 'util/args.dart';
 import 'views/backup_view/util.dart';
 
@@ -56,6 +57,7 @@ Future<void> main(List<String> args) async {
       );
 
       restic_service.init(5);
+      await RustLib.init();
 
       WidgetsFlutterBinding.ensureInitialized();
       await EasyLocalization.ensureInitialized();

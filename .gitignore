@@ -47,3 +47,8 @@ app.*.map.json
 
 .vscode
 /bin
+
+# https://cjycode.com/flutter_rust_bridge/guides/how-to/gitignore
+lib/src/rust/*
+rust/src/frb_generated*
+frb_generated.h

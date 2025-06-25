@@ -10,7 +10,6 @@ import 'package:rxdart/rxdart.dart';
 import '../restic/json_type.dart';
 import '../restic/tasks.dart';
 import 'restic.dart';
-import 'store.dart';
 
 class Periodic {
   Completer<bool>? _completer;
@@ -173,10 +172,6 @@ class BackupRetentionCheckService {
             instance.log.info("done");
             _controller.add(null);
         }
-      }
-      // 移除快照缓存
-      if (removes.isNotEmpty) {
-        db.deleteSnapshot(removes.map((v) => v.id).toSet());
       }
     });
   }

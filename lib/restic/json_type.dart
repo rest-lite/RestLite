@@ -91,63 +91,6 @@ class BackupError {
       _$BackupErrorFromJson(json);
 }
 
-// https://restic.readthedocs.io/en/latest/075_scripting.html#ls
-@JsonSerializable(fieldRename: FieldRename.snake)
-class LsOutput {
-  // common
-  final String messageType; // "snapshot", "node"
-
-  // snapshot
-  final String? time;
-  final String? parent;
-  final String? tree;
-  final List<String>? paths;
-  final String? hostname;
-  final String? username;
-  final String? programVersion;
-  final String? id;
-  final String? shortId;
-
-  // node
-  final String? name;
-  final String? type;
-  final String? path;
-  final int? size;
-  final int? uid;
-  final int? gid;
-  final int? mode;
-  final String? permissions;
-  final String? mtime;
-  final String? atime;
-  final String? ctime;
-
-  LsOutput({
-    required this.messageType,
-    this.time,
-    this.parent,
-    this.tree,
-    this.paths,
-    this.hostname,
-    this.username,
-    this.programVersion,
-    this.id,
-    this.shortId,
-    this.name,
-    this.type,
-    this.path,
-    this.size,
-    this.uid,
-    this.gid,
-    this.mode,
-    this.permissions,
-    this.mtime,
-    this.atime,
-    this.ctime,
-  });
-  factory LsOutput.fromJson(Map<String, dynamic> json) =>
-      _$LsOutputFromJson(json);
-}
-
 @JsonSerializable(fieldRename: FieldRename.snake)
 class SnapshotSummary {
   final String backupStart;
@@ -297,4 +240,61 @@ class RestoreOutput {
   );
   factory RestoreOutput.fromJson(Map<String, dynamic> json) =>
       _$RestoreOutputFromJson(json);
+}
+
+// https://restic.readthedocs.io/en/latest/075_scripting.html#ls
+@JsonSerializable(fieldRename: FieldRename.snake)
+class LsOutput {
+  // common
+  final String messageType; // "snapshot", "node"
+
+  // snapshot
+  final String? time;
+  final String? parent;
+  final String? tree;
+  final List<String>? paths;
+  final String? hostname;
+  final String? username;
+  final String? programVersion;
+  final String? id;
+  final String? shortId;
+
+  // node
+  final String? name;
+  final String? type;
+  final String? path;
+  final int? size;
+  final int? uid;
+  final int? gid;
+  final int? mode;
+  final String? permissions;
+  final String? mtime;
+  final String? atime;
+  final String? ctime;
+
+  LsOutput({
+    required this.messageType,
+    this.time,
+    this.parent,
+    this.tree,
+    this.paths,
+    this.hostname,
+    this.username,
+    this.programVersion,
+    this.id,
+    this.shortId,
+    this.name,
+    this.type,
+    this.path,
+    this.size,
+    this.uid,
+    this.gid,
+    this.mode,
+    this.permissions,
+    this.mtime,
+    this.atime,
+    this.ctime,
+  });
+  factory LsOutput.fromJson(Map<String, dynamic> json) =>
+      _$LsOutputFromJson(json);
 }

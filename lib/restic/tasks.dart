@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
+import 'package:rest_lite/src/rust/api/rustic.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../util/file.dart';
@@ -100,17 +101,16 @@ class BackupTask extends ResticTask<BackupOutput> {
   }
 }
 
-class LoadFileTask extends ResticTask<LsOutput> {
-  Future<Process>? process;
+class LoadSubDirTask extends ResticTask<Map<String, Set<Node>>> {
   String repositoryPath;
-  String snapshotID;
+  String path;
   String password;
   final String _name;
-  LoadFileTask(
+  LoadSubDirTask(
     this._name,
     this.repositoryPath,
     this.password,
-    this.snapshotID,
+    this.path,
   );
 
   final log = Logger("Load File Task");
@@ -120,71 +120,21 @@ class LoadFileTask extends ResticTask<LsOutput> {
   @override
   String get name => _name;
   @override
-  String? get description =>
-      "restic -r $repositoryPath ls $snapshotID --long --no-lock";
+  String? get description => "rustic core load subdir: $path";
 
   @override
-  Stream<LsOutput> start() async* {
-    process = Process.start(
-      resticPath,
-      [
-        '-r',
-        repositoryPath,
-        "ls",
-        snapshotID,
-        "--long",
-        "--no-lock",
-        "--json",
-      ],
-      environment: {
-        resticPassword: password,
-      },
-      mode: ProcessStartMode.normal,
-    );
-
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
-        createJsonTransformer<LsOutput>(LsOutput.fromJson, log.severe));
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    await for (var line in stdoutStream) {
-      yield line;
-    }
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1:
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
-    }
+  Stream<Map<String, Set<Node>>> start() async* {
+    yield await subDir(
+        repoPath: repositoryPath, password: password, path: path);
   }
 
   @override
   Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    sendCtrlCEvent(pid);
+    return;
   }
 }
 
-class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
-  Future<Process>? process;
+class LoadSnapshotsTask extends ResticTask<List<SnapshotMetadata>> {
   String repositoryPath;
   String password;
   final String _name;
@@ -200,51 +150,13 @@ class LoadSnapshotsTask extends ResticTask<List<Snapshot>> {
   String? get description => "restic -r $repositoryPath snapshots";
 
   @override
-  Stream<List<Snapshot>> start() async* {
-    process = Process.start(
-      resticPath,
-      ['-r', repositoryPath, "snapshots", "--json"],
-      environment: {
-        resticPassword: password,
-      },
-    );
-
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    List<dynamic> jsonArray =
-        jsonDecode(await _process.stdout.transform(utf8.decoder).join(""));
-
-    yield jsonArray.map((json) => Snapshot.fromJson(json)).toList();
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1:
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
-    }
+  Stream<List<SnapshotMetadata>> start() async* {
+    yield await loadSnapshots(repoPath: repositoryPath, password: password);
   }
 
   @override
   Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    sendCtrlCEvent(pid);
+    return;
   }
 }
 
