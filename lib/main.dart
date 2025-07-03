@@ -17,11 +17,17 @@ import 'services/restic.dart';
 import 'services/logger.dart' as logger;
 import 'src/rust/frb_generated.dart';
 import 'util/args.dart';
+import 'ffi/single_instance.dart';
 import 'views/backup_view/util.dart';
 
 final log = Logger("Main");
 
 Future<void> main(List<String> args) async {
+  final x = SingleInstance("RestLite");
+  if (!await x.ensureSingle()) {
+    x.activateWindows();
+    exit(0);
+  }
   runZonedGuarded<Future<void>>(
     () async {
       await logger.init();

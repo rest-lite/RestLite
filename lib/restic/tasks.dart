@@ -10,7 +10,7 @@ import 'package:rxdart/rxdart.dart';
 import '../util/file.dart';
 import 'json_type.dart';
 import 'core.dart';
-import 'kill.dart';
+import '../ffi/kill.dart';
 import 'task_manager.dart';
 
 const ignoreKillMassage = [

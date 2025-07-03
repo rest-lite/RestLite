@@ -38,7 +38,6 @@ Configuration file location:
 
 ## Future Development Plans
 
-- Support for multiple repositories or restriction to a single instance
 - Support for the Linux platform
 - Snapshot view and snapshot management features
 - More secure password storage
