@@ -92,6 +92,7 @@
         "concurrency_limit": "Concurrency limit",
         "concurrency_limit_hint_text": "Limit for number of concurrent tasks",
         "concurrency_limit_suffix": "tasks",
+        "language": "Language",
         "auto_startup": "Start on system startup"
     },
     "queue_view": {

@@ -83,6 +83,24 @@ class _SystemCardState extends State<SystemCard> {
                 widget.onUpdate(int.parse(controller.text), autoStartup);
               },
             ),
+            const SizedBox(height: 8),
+            DropdownMenu<Locale>(
+              initialSelection: context.locale,
+              expandedInsets: EdgeInsets.zero,
+              label: Text(context.tr("setting_view.language")),
+              onSelected: (locale) async {
+                if (locale != null && locale != context.locale) {
+                  await context.setLocale(locale);
+                }
+              },
+              dropdownMenuEntries: context.supportedLocales.map((locale) {
+                final label = _localeToLabel(locale);
+                return DropdownMenuEntry<Locale>(
+                  value: locale,
+                  label: '${locale.languageCode} $label',
+                );
+              }).toList(),
+            ),
             CheckboxListTile(
               title: Text(context.tr("setting_view.auto_startup")),
               onChanged: (value) async {
@@ -96,6 +114,17 @@ class _SystemCardState extends State<SystemCard> {
         ),
       ),
     );
+  }
+}
+
+String _localeToLabel(Locale locale) {
+  switch (locale.languageCode) {
+    case 'en':
+      return 'English';
+    case 'zh':
+      return '中文';
+    default:
+      return locale.languageCode;
   }
 }
 

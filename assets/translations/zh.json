@@ -92,6 +92,7 @@
         "concurrency_limit": "并发限制",
         "concurrency_limit_hint_text": "允许并发执行的任务数量限制",
         "concurrency_limit_suffix": "个",
+        "language": "语言",
         "auto_startup": "开机启动"
     },
     "queue_view": {
