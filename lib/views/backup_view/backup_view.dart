@@ -40,7 +40,7 @@ class BackupView extends StatefulWidget {
 
 class _BackupViewState extends State<BackupView> {
   final _nodesStreamController = StreamController<Set<NodeHistory>>();
-  final _backingUpStreamController = StreamController<BackupOutput>();
+  final _backingUpStreamController = StreamController<BackupOutput>.broadcast();
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
   late final Set<String> focusDir;

@@ -25,61 +25,62 @@ class TitleCard extends StatelessWidget {
         padding: const EdgeInsets.all(8.0),
         child: Row(
           children: [
-            Column(
-              children: [
-                OutlinedButton(
-                    onPressed: isBackingUp ? null : backup,
-                    child: Text(context.tr("backup_view.start_backup"))),
-                if (isBackingUp)
-                  const SizedBox(
-                    height: 8,
-                  ),
-                if (isBackingUp)
+            IntrinsicWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   OutlinedButton(
+                    onPressed: isBackingUp ? null : backup,
+                    child: Text(context.tr("backup_view.start_backup")),
+                  ),
+                  if (isBackingUp) const SizedBox(height: 8),
+                  if (isBackingUp)
+                    OutlinedButton(
                       onPressed: cancel,
-                      child: Text(context.tr("backup_view.cancel_backup"))),
-              ],
-            ),
-            if (isBackingUp)
-              const SizedBox(
-                width: 8,
+                      child: Text(context.tr("backup_view.cancel_backup")),
+                    ),
+                ],
               ),
-            Offstage(
-              offstage: !isBackingUp,
-              child: StreamBuilder(
-                  stream: backingUpStream,
-                  builder: (context, snapshot) {
-                    var _data = snapshot.data;
-                    if (_data == null) {
-                      return const Center(
-                        child: CircularProgressIndicator(),
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(context.tr("backup_view.seconds_elapsed",
-                            namedArgs: {
-                              "second": _data.secondsElapsed.toString()
-                            })),
-                        Text(context.tr("backup_view.total_files", namedArgs: {
-                          "number": _data.totalFiles.toString()
-                        })),
-                        Text(context.tr("backup_view.files_done",
-                            namedArgs: {"number": _data.filesDone.toString()})),
-                      ],
-                    );
-                  }),
             ),
             const SizedBox(
               width: 8,
             ),
-            Column(
-              children: [
-                Text(context.tr("backup_view.snapshot_number",
-                    namedArgs: {"number": snapshotNumber.toString()})),
-              ],
-            ),
+            if (!isBackingUp)
+              Column(
+                children: [
+                  Text(context.tr("backup_view.snapshot_number",
+                      namedArgs: {"number": snapshotNumber.toString()})),
+                ],
+              ),
+            if (isBackingUp)
+              Expanded(
+                child: StreamBuilder(
+                    stream: backingUpStream,
+                    builder: (context, snapshot) {
+                      var _data = snapshot.data;
+                      if (_data == null) {
+                        return const Center(
+                          child: CircularProgressIndicator(),
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(context.tr("backup_view.seconds_elapsed",
+                              namedArgs: {
+                                "second": _data.secondsElapsed.toString()
+                              })),
+                          Text(context.tr("backup_view.total_files",
+                              namedArgs: {
+                                "number": _data.totalFiles.toString()
+                              })),
+                          Text(context.tr("backup_view.files_done", namedArgs: {
+                            "number": _data.filesDone.toString()
+                          })),
+                        ],
+                      );
+                    }),
+              ),
           ],
         ),
       ),
