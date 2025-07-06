@@ -10,16 +10,16 @@
         "menu_exit": "退出"
     },
     "login": {
-        "check_repository": "正在检查储存库",
-        "create_repository": "数据库不存在，正在创建",
-        "repository_path_not_exist": "备份储存位置不存在，请更换或创建",
-        "repository_path_label_text": "备份快照储存位置",
+        "check_repository": "正在检查仓库",
+        "create_repository": "仓库不存在，正在创建",
+        "repository_path_not_exist": "仓库位置不存在，请更换或创建",
+        "repository_path_label_text": "仓库位置",
         "repository_path_hint_text": "请选择目录",
-        "repository_validator_tip": "请选择备份储存位置",
+        "repository_validator_tip": "请选择仓库位置",
         "repository_path_select_button": "选择",
         "keep_password": "记住密码",
         "keep_password_tip": "记住密码并自动载入备份仓库",
-        "password_label_text": "备份快照加密密码",
+        "password_label_text": "仓库密码",
         "password_wrong": "密码错误，请重新输入密码",
         "password_validation_hint": "请输入密码"
     },
