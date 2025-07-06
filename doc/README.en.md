@@ -1,42 +1,76 @@
 # RestLite
 
-[中文说明](doc/README.zh.md)
+🌐[中文说明](doc/README.zh.md)
 
 RestLite is a file backup tool for the Windows platform that offers a simple and intuitive way to perform scheduled backups and restores.
 
 Use [restic](https://github.com/restic/restic) for backup and restore, and [rustic_core](https://github.com/rustic-rs/rustic_core) to browse snapshot files.
 
-![Backup Page](img/backup_view.en.png)
+## ✨ Features
 
-## Features
+- Manual Backup
 
-- Manual backups
+- Automatic Backup
 
-- Automatic backups
   Run backup tasks at custom intervals to achieve periodic automatic backups
 
-- Automatic deletion of expired snapshots
+- Automatic Deletion of Expired Snapshots
+
   Check backup expiration based on custom expiration time and automatically delete expired backups
 
-- Browse snapshots by file directory
+- Browse Snapshots by File Directory
 
-- Download backup files
+- Download Backup Files
 
-## Installation and Usage
+## 🚀 Quick Start
 
-Please download from [GitHub Releases](https://github.com/rest-lite/RestLite/releases)
+### Install & Extract
 
-## Uninstallation
+1. Go to [GitHub Releases](https://github.com/rest-lite/RestLite/releases)
+1. Download the latest ZIP package
+1. Extract the files to any directory
 
-In addition to the application and backup repository, you should also delete the database and configuration files:
+### Configure Backup Repository
 
-Database location:
-`%userprofile%\Documents\RestLite`
+![Login Page](img/login_page.en.png)
 
-Configuration file location:
-`%userprofile%\AppData\Roaming\rest-lite`
+1. Double‑click `RestLite.exe` to launch
+1. On the login page, enter:
 
-## Future Development Plans
+    - **Repository Location** (currently only local paths are supported)
+    - **Repository Password** (used to encrypt/decrypt backup data)
+
+1. Check **Remember Password** to automatically login in and load the repository on next launch
+
+### Set Backup Rules
+
+![Settings Page](img/setting_view.en.png)
+
+### Manual Backup
+
+On the **Backup** page, click the **Start Backup** button at the top
+
+### Restore Data
+
+1. On the **Backup** page, find the file or directory you want to restore
+1. Click the button to the right of the entry to view the version list
+1. Select the desired version, click **Download**, and choose a local save path
+
+## 🗑️ Uninstall
+
+In addition to removing the application and backup repository, you should also delete the app data and configuration files:
+
+- **App Data**:
+  `%USERPROFILE%\Documents\RestLite`
+
+- **Config Files**:
+  `%USERPROFILE%\AppData\Roaming\rest-lite`
+
+## 📝 Issue Reporting
+
+Please submit issues or feature requests on the [Issues](https://github.com/rest-lite/RestLite/issues) page.
+
+## 🧪 Future Development Plans
 
 - Support for the Linux platform
 - Snapshot view and snapshot management features
