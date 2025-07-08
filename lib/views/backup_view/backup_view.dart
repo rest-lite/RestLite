@@ -5,7 +5,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:rest_lite/restic/task_manager.dart';
-import 'package:rest_lite/util/string.dart';
 import 'package:rest_lite/views/backup_view/title_card.dart';
 import 'package:rest_lite/views/setting_view/setting_view.dart';
 import 'package:rxdart/rxdart.dart';
@@ -16,6 +15,7 @@ import '../../restic/tasks.dart';
 import '../../services/periodic.dart';
 import '../../services/restic.dart';
 import '../../src/rust/api/rustic.dart' as r;
+import '../../util/string.dart';
 import 'directory_viewer.dart';
 import 'snack_bar.dart';
 import 'target_empty_dialog.dart';
@@ -43,15 +43,12 @@ class _BackupViewState extends State<BackupView> {
   final _backingUpStreamController = StreamController<BackupOutput>.broadcast();
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
-  late final Set<String> focusDir;
+  final Set<String> focusDir = {};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      focusDir = widget.settingContext.backupPaths
-          .map((v) => toLinuxStylePath(v))
-          .toSet();
       reloadSnapshot();
       _backupServiceSubscription = BackupService.onCycleFinished.listen((_) {
         reloadSnapshot();
@@ -110,6 +107,11 @@ class _BackupViewState extends State<BackupView> {
       nodes.clear();
       _nodesStreamController.add(nodes);
     }
+
+    // 添加快照根目录
+    focusDir.addAll(
+        snapshots?.expand((e) => e.paths).map((v) => toLinuxStylePath(v)) ??
+            []);
 
     nodes.clear();
     loadDir(focusDir);
