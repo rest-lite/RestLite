@@ -5,7 +5,11 @@ import 'package:path_provider/path_provider.dart';
 
 Future<String> getAppDocPath() async {
   final docsDir = await getApplicationDocumentsDirectory();
-  return p.join(docsDir.path, "RestLite");
+  final restLiteDir = Directory(p.join(docsDir.path, "RestLite"));
+  if (!await restLiteDir.exists()) {
+    await restLiteDir.create(recursive: true);
+  }
+  return restLiteDir.path;
 }
 
 String resticPath = p.join(Directory.current.path, 'bin', 'restic.exe');
