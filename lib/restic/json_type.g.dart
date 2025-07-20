@@ -39,44 +39,9 @@ BackupOutput _$BackupOutputFromJson(Map<String, dynamic> json) => BackupOutput(
           .toList(),
     );
 
-Map<String, dynamic> _$BackupOutputToJson(BackupOutput instance) =>
-    <String, dynamic>{
-      'message_type': instance.messageType,
-      'seconds_elapsed': instance.secondsElapsed,
-      'seconds_remaining': instance.secondsRemaining,
-      'percent_done': instance.percentDone,
-      'total_files': instance.totalFiles,
-      'files_done': instance.filesDone,
-      'total_bytes': instance.totalBytes,
-      'bytes_done': instance.bytesDone,
-      'error_count': instance.errorCount,
-      'current_files': instance.currentFiles,
-      'error': instance.error,
-      'during': instance.during,
-      'item': instance.item,
-      'files_new': instance.filesNew,
-      'files_changed': instance.filesChanged,
-      'files_unmodified': instance.filesUnmodified,
-      'dirs_new': instance.dirsNew,
-      'dirs_changed': instance.dirsChanged,
-      'dirs_unmodified': instance.dirsUnmodified,
-      'data_blobs': instance.dataBlobs,
-      'tree_blobs': instance.treeBlobs,
-      'data_added': instance.dataAdded,
-      'total_files_processed': instance.totalFilesProcessed,
-      'total_bytes_processed': instance.totalBytesProcessed,
-      'total_duration': instance.totalDuration,
-      'snapshot_id': instance.snapshotId,
-    };
-
 BackupError _$BackupErrorFromJson(Map<String, dynamic> json) => BackupError(
       message: json['message'] as String,
     );
-
-Map<String, dynamic> _$BackupErrorToJson(BackupError instance) =>
-    <String, dynamic>{
-      'message': instance.message,
-    };
 
 SnapshotSummary _$SnapshotSummaryFromJson(Map<String, dynamic> json) =>
     SnapshotSummary(
@@ -95,24 +60,6 @@ SnapshotSummary _$SnapshotSummaryFromJson(Map<String, dynamic> json) =>
       totalFilesProcessed: (json['total_files_processed'] as num).toInt(),
       totalBytesProcessed: (json['total_bytes_processed'] as num).toInt(),
     );
-
-Map<String, dynamic> _$SnapshotSummaryToJson(SnapshotSummary instance) =>
-    <String, dynamic>{
-      'backup_start': instance.backupStart,
-      'backup_end': instance.backupEnd,
-      'files_new': instance.filesNew,
-      'files_changed': instance.filesChanged,
-      'files_unmodified': instance.filesUnmodified,
-      'dirs_new': instance.dirsNew,
-      'dirs_changed': instance.dirsChanged,
-      'dirs_unmodified': instance.dirsUnmodified,
-      'data_blobs': instance.dataBlobs,
-      'tree_blobs': instance.treeBlobs,
-      'data_added': instance.dataAdded,
-      'data_added_packed': instance.dataAddedPacked,
-      'total_files_processed': instance.totalFilesProcessed,
-      'total_bytes_processed': instance.totalBytesProcessed,
-    };
 
 Snapshot _$SnapshotFromJson(Map<String, dynamic> json) => Snapshot(
       parent: json['parent'] as String?,
@@ -135,23 +82,6 @@ Snapshot _$SnapshotFromJson(Map<String, dynamic> json) => Snapshot(
       shortId: json['short_id'] as String,
     );
 
-Map<String, dynamic> _$SnapshotToJson(Snapshot instance) => <String, dynamic>{
-      'time': instance.time,
-      'parent': instance.parent,
-      'tree': instance.tree,
-      'paths': instance.paths,
-      'hostname': instance.hostname,
-      'username': instance.username,
-      'uid': instance.uid,
-      'gid': instance.gid,
-      'excludes': instance.excludes,
-      'tags': instance.tags,
-      'program_version': instance.programVersion,
-      'summary': instance.summary,
-      'id': instance.id,
-      'short_id': instance.shortId,
-    };
-
 ForgetGroup _$ForgetGroupFromJson(Map<String, dynamic> json) => ForgetGroup(
       tags: (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList(),
       host: json['host'] as String,
@@ -167,27 +97,11 @@ ForgetGroup _$ForgetGroupFromJson(Map<String, dynamic> json) => ForgetGroup(
           .toList(),
     );
 
-Map<String, dynamic> _$ForgetGroupToJson(ForgetGroup instance) =>
-    <String, dynamic>{
-      'tags': instance.tags,
-      'host': instance.host,
-      'paths': instance.paths,
-      'keep': instance.keep,
-      'remove': instance.remove,
-      'reasons': instance.reasons,
-    };
-
 KeepReason _$KeepReasonFromJson(Map<String, dynamic> json) => KeepReason(
       snapshot: Snapshot.fromJson(json['snapshot'] as Map<String, dynamic>),
       matches:
           (json['matches'] as List<dynamic>).map((e) => e as String).toList(),
     );
-
-Map<String, dynamic> _$KeepReasonToJson(KeepReason instance) =>
-    <String, dynamic>{
-      'snapshot': instance.snapshot,
-      'matches': instance.matches,
-    };
 
 RestoreOutput _$RestoreOutputFromJson(Map<String, dynamic> json) =>
     RestoreOutput(
@@ -206,24 +120,6 @@ RestoreOutput _$RestoreOutputFromJson(Map<String, dynamic> json) =>
       json['action'] as String?,
       (json['size'] as num?)?.toInt(),
     );
-
-Map<String, dynamic> _$RestoreOutputToJson(RestoreOutput instance) =>
-    <String, dynamic>{
-      'message_type': instance.messageType,
-      'seconds_elapsed': instance.secondsElapsed,
-      'percent_done': instance.percentDone,
-      'total_files': instance.totalFiles,
-      'files_restored': instance.filesRestored,
-      'files_skipped': instance.filesSkipped,
-      'total_bytes': instance.totalBytes,
-      'bytes_restored': instance.bytesRestored,
-      'bytes_skipped': instance.bytesSkipped,
-      'error_message': instance.errorMessage,
-      'during': instance.during,
-      'action': instance.action,
-      'size': instance.size,
-      'item': instance.item,
-    };
 
 LsOutput _$LsOutputFromJson(Map<String, dynamic> json) => LsOutput(
       messageType: json['message_type'] as String,
@@ -249,27 +145,3 @@ LsOutput _$LsOutputFromJson(Map<String, dynamic> json) => LsOutput(
       atime: json['atime'] as String?,
       ctime: json['ctime'] as String?,
     );
-
-Map<String, dynamic> _$LsOutputToJson(LsOutput instance) => <String, dynamic>{
-      'message_type': instance.messageType,
-      'time': instance.time,
-      'parent': instance.parent,
-      'tree': instance.tree,
-      'paths': instance.paths,
-      'hostname': instance.hostname,
-      'username': instance.username,
-      'program_version': instance.programVersion,
-      'id': instance.id,
-      'short_id': instance.shortId,
-      'name': instance.name,
-      'type': instance.type,
-      'path': instance.path,
-      'size': instance.size,
-      'uid': instance.uid,
-      'gid': instance.gid,
-      'mode': instance.mode,
-      'permissions': instance.permissions,
-      'mtime': instance.mtime,
-      'atime': instance.atime,
-      'ctime': instance.ctime,
-    };

@@ -5,7 +5,7 @@ part 'json_type.g.dart';
 // 使用json_serializable生成json序列化反序列化代码，
 // 代码生成命令: flutter pub run build_runner build
 // 来源: https://restic.readthedocs.io/en/latest/075_scripting.html#json-output
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class BackupOutput {
   // common
   final String messageType; // "status", "verbose_status", "error", "summary"
@@ -82,7 +82,7 @@ class BackupOutput {
       _$BackupOutputFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class BackupError {
   String message;
   BackupError({required this.message});
@@ -91,7 +91,7 @@ class BackupError {
       _$BackupErrorFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class SnapshotSummary {
   final String backupStart;
   final String backupEnd;
@@ -128,7 +128,7 @@ class SnapshotSummary {
       _$SnapshotSummaryFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class Snapshot {
   final String time;
   final String? parent;
@@ -165,7 +165,7 @@ class Snapshot {
       _$SnapshotFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class ForgetGroup {
   final List<String>? tags;
   final String host;
@@ -186,7 +186,7 @@ class ForgetGroup {
       _$ForgetGroupFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class KeepReason {
   final Snapshot snapshot;
   final List<String> matches;
@@ -198,7 +198,7 @@ class KeepReason {
       _$KeepReasonFromJson(json);
 }
 
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class RestoreOutput {
   // common
   final String messageType;
@@ -243,7 +243,7 @@ class RestoreOutput {
 }
 
 // https://restic.readthedocs.io/en/latest/075_scripting.html#ls
-@JsonSerializable(fieldRename: FieldRename.snake)
+@JsonSerializable(fieldRename: FieldRename.snake, createToJson: false)
 class LsOutput {
   // common
   final String messageType; // "snapshot", "node"
