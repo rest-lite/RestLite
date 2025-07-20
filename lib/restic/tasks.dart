@@ -61,20 +61,15 @@ class BackupTask extends ResticTask<BackupOutput> {
       return BackupOutput.fromJson(jsonDecode(lines.last));
     });
 
-    var stderrStream = _process.stderr
+    _process.stderr
         .transform(utf8.decoder)
         .where((multiLineJson) =>
             !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .map((multiLineJson) {
-      List<String> lines = multiLineJson.trim().split('\n');
-
-      return BackupOutput.fromJson(jsonDecode(lines.last));
+        .forEach((multiLineJson) {
+      log.severe(multiLineJson);
     });
 
-    final mergedStream =
-        MergeStream<BackupOutput>([stdoutStream, stderrStream]);
-
-    await for (var line in mergedStream) {
+    await for (var line in stdoutStream) {
       yield line;
     }
 
