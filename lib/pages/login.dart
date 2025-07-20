@@ -155,8 +155,6 @@ class _LoginState extends State<Login> {
               textColor: Theme.of(context).colorScheme.onError,
             ),
           ));
-        default:
-          log.severe("RepositoryStatus 状态未处理: " + loginStatus.toString());
       }
       setState(() {
         _enabled = true;

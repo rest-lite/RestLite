@@ -97,7 +97,7 @@ class BackupTask extends ResticTask<BackupOutput> {
     if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
-    sendCtrlCEvent(pid);
+    ffiKill(pid);
   }
 }
 
@@ -245,7 +245,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
     if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
-    sendCtrlCEvent(pid);
+    ffiKill(pid);
   }
 }
 
@@ -332,7 +332,7 @@ class RestoreTask extends ResticTask<RestoreOutput> {
     if (_process == null) throw Exception("无法获取到process");
     int pid = _process.pid;
 
-    sendCtrlCEvent(pid);
+    ffiKill(pid);
   }
 }
 

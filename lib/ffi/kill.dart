@@ -1,8 +1,23 @@
 import 'dart:ffi' as ffi;
+import 'dart:io';
 
 import 'package:logging/logging.dart';
 
 final log = Logger("Kill FFI");
+
+void ffiKill(int pid) {
+  if (Platform.isWindows) {
+    // Windows 平台使用 FFI 发送 CTRL_C_EVENT 信号
+    _sendCtrlCEvent(pid); // 0 表示发送到当前进程组
+  } else if (Platform.isLinux) {
+    // Linux 平台使用 kill 命令发送 SIGINT 信号
+    _sendSigIntViaFFI(pid); // 0 表示发送到当前进程组
+  } else {
+    log.severe("不支持的操作系统");
+  }
+}
+
+//―――――――――――――― Windows 部分 ――――――――――――――
 
 const int ctrlCEvent = 0;
 
@@ -41,7 +56,7 @@ final setConsoleCtrlHandler = kernel32.lookupFunction<
 /// 仅限windows平台
 ///
 /// dart中[Process.kill](https://api.flutter.dev/flutter/dart-io/Process/kill.html)不支持在windows平台发送SIGINT信号，使用此方法替代
-void sendCtrlCEvent(int pid) {
+void _sendCtrlCEvent(int pid) {
   // 1. 先脱离当前控制台（如果有的话）
   freeConsole();
 
@@ -65,4 +80,20 @@ void sendCtrlCEvent(int pid) {
 
   // 6. 脱离当前控制台
   freeConsole();
+}
+
+//―――――――――――――― Linux 部分 ――――――――――――――
+
+typedef KillC = ffi.Int32 Function(ffi.Int32 pid, ffi.Int32 sig);
+typedef KillDart = int Function(int pid, int sig);
+
+void _sendSigIntViaFFI(int pid) {
+  final libc = ffi.DynamicLibrary.open('libc.so.6');
+
+  final kill = libc.lookupFunction<KillC, KillDart>('kill');
+
+  int result = kill(pid, 2); // 2 = SIGINT
+  if (result != 0) {
+    log.severe('发送 SIGINT 失败，错误码: $result');
+  }
 }

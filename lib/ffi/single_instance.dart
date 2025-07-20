@@ -2,26 +2,35 @@ import 'dart:ffi';
 import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
+import 'package:path/path.dart' as p;
 
 class SingleInstance {
   String windowTitle;
-  SingleInstance(this.windowTitle);
+  SingleInstance(
+    this.windowTitle,
+  );
 
   /// 调用后，如果返回 true，表示当前进程是第一个实例；
   /// 如果返回 false，表示已有实例在运行。
-  ///
   Future<bool> ensureSingle() async {
-    var fist = false;
+    var first = false;
     if (Platform.isWindows) {
-      fist = _ensureSingleWindows(windowTitle);
+      first = _ensureSingleWindows(windowTitle);
+    }
+    if (Platform.isLinux) {
+      first = await _ensureSingleLinux(windowTitle);
     }
 
-    return fist;
+    return first;
   }
 
-  void activateWindows() {
+  void activateWindow() {
     if (Platform.isWindows) {
-      _activateWindows(windowTitle);
+      _activateWindowsWindow(windowTitle);
+    }
+    if (Platform.isLinux) {
+      // TODO
+      // _activateLinuxWindow(windowTitle);
     }
   }
 
@@ -54,7 +63,7 @@ class SingleInstance {
     return _windowHWnd.length <= 1;
   }
 
-  void _activateWindows(String windowTitle) {
+  void _activateWindowsWindow(String windowTitle) {
     final pointer = Pointer.fromFunction<WNDENUMPROC>(_enumWindowsProc, 0);
     _windowTitle = windowTitle;
     _windowHWnd.clear();
@@ -66,6 +75,28 @@ class SingleInstance {
         ShowWindow(hWnd, swRestore);
         SetForegroundWindow(hWnd);
       }
+    }
+  }
+
+  //―――――――――――――― Linux 部分 ――――――――――――――
+
+  /// 用于保持文件描述符活跃以维持锁
+  static RandomAccessFile? _lockFile;
+
+  /// 在 /tmp 下为 windowTitle 生成锁文件，尝试独占锁
+  static Future<bool> _ensureSingleLinux(String windowTitle) async {
+    try {
+      // 构造安全的文件名
+      final safeName = windowTitle.replaceAll(RegExp(r'[^\w\-]'), '_');
+      final lockPath = p.join(Directory.systemTemp.path, '$safeName.lock');
+      final file = File(lockPath);
+      _lockFile = await file.open(mode: FileMode.write);
+      // 尝试独占锁，如果已有进程持有锁，则会抛异常
+      await _lockFile!.lock(FileLock.exclusive);
+      return true;
+    } catch (e) {
+      // 锁定失败，说明已有实例在运行
+      return false;
     }
   }
 }

@@ -8,7 +8,8 @@ on:
 env:
   RESTIC_VERSION: "0.17.3"
   TOP_LEVEL_DIR_NAME: "rest_lite"
-  ASSET_NAME: "rest_lite_windows_x64.zip"
+  ASSET_NAME_WINDOWS: "rest_lite_windows_x64.zip"
+  ASSET_NAME_LINUX: "rest_lite_linux_x64.bz2"
 
 jobs:
   codegen:
@@ -62,7 +63,7 @@ jobs:
             rust/src/frb_generated*
             frb_generated.h
 
-  build:
+  build-windows:
     name: Build Windows App
     needs:
       - codegen
@@ -83,27 +84,57 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Verify Flutter
-        run: flutter --version
-
       - name: Build Flutter Windows app
         run: flutter build windows --release
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: build-output
+          name: build-output-windows
           path: build/windows/x64/runner/Release
 
-  download_restic:
-    name: Download & Cache Restic
+  build-linux:
+    name: Build Linux App
+    needs:
+      - codegen
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Download generated FRB bindings
+        uses: actions/download-artifact@v4
+        with:
+          name: frb-bindings
+          path: .
+
+      - name: Set up Flutter (cache)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ninja-build libgtk-3-dev libayatana-appindicator3-dev
+
+      - name: Build Flutter Linux app
+        run: flutter build linux --release
+
+      - name: Upload Linux build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-output-linux
+          path: build/linux/x64/release/bundle
+
+  download-restic-windows:
+    name: Download & Cache Restic For Windows
     runs-on: ubuntu-latest
     steps:
       - name: Cache restic binary
         uses: actions/cache@v3
         with:
           path: restic.exe
-          key: restic-${{ env.RESTIC_VERSION }}
+          key: restic-${{ env.RESTIC_VERSION }}-windows
 
       - name: Download restic if cache miss
         run: |
@@ -121,37 +152,86 @@ jobs:
       - name: Upload restic binary artifact
         uses: actions/upload-artifact@v4
         with:
-          name: restic-binary
+          name: restic-binary-windows
           path: restic.exe
+
+  download-restic-linux:
+    name: Download & Cache Restic For Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache@v4
+        with:
+          path: restic
+          key: restic-${{ env.RESTIC_VERSION }}-linux
+
+      - name: Download restic if cache miss
+        run: |
+          if [ ! -f restic ]; then
+            url="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
+            echo "📦 Downloading restic from $url"
+            curl -LO $url
+            bzip2 -d restic_${RESTIC_VERSION}_linux_amd64.bz2
+            mv restic_${RESTIC_VERSION}_linux_amd64 restic
+          else
+            echo "✅ Restic binary already cached."
+          fi
+
+      - name: Upload restic binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: restic-binary-linux
+          path: restic
 
   release:
     runs-on: ubuntu-latest
-    needs: [download_restic, build]
+    needs: [download-restic-windows, download-restic-linux, build-windows, build-linux]
     env:
       TOP_LEVEL_DIR_NAME: "rest_lite"
     steps:
-      - name: Download restic artifact
+      - name: Download windows restic artifact
         uses: actions/download-artifact@v4
         with:
-          name: restic-binary
+          name: restic-binary-windows
           path: .
 
-      - name: Download build artifact
+      - name: Download linux restic artifact
         uses: actions/download-artifact@v4
         with:
-          name: build-output
-          path: ${{ env.TOP_LEVEL_DIR_NAME }}
+          name: restic-binary-linux
+          path: .
+
+      - name: Download windows build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output-windows
+          path: windows/${{ env.TOP_LEVEL_DIR_NAME }}
+
+      - name: Download linux build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build-output-linux
+          path: linux/${{ env.TOP_LEVEL_DIR_NAME }}
 
       - name: Display structure of downloaded files
         run: ls -R
 
-      - name: Zip release artifact
+      - name: Zip windows release artifact
         run: |
-          mkdir -p ${{ env.TOP_LEVEL_DIR_NAME }}/bin
-          mv restic.exe ${{ env.TOP_LEVEL_DIR_NAME }}/bin/restic.exe
+          mkdir -p windows/${{ env.TOP_LEVEL_DIR_NAME }}/bin
+          mv restic.exe windows/${{ env.TOP_LEVEL_DIR_NAME }}/bin/restic.exe
           artifactName=release.zip
           [ -f $artifactName ] && rm $artifactName
-          zip -r -q $artifactName ${{ env.TOP_LEVEL_DIR_NAME }}/*
+          cd windows
+          zip -r -q ../$artifactName ${{ env.TOP_LEVEL_DIR_NAME }}
+
+      - name: Zip linux release artifact
+        run: |
+          mkdir -p linux/${{ env.TOP_LEVEL_DIR_NAME }}/bin
+          mv restic linux/${{ env.TOP_LEVEL_DIR_NAME }}/bin/restic
+          artifactName=release.bz2
+          [ -f $artifactName ] && rm $artifactName
+          cd linux
+          tar -cjf ../$artifactName ${{ env.TOP_LEVEL_DIR_NAME }}
 
       - name: Create Release
         id: create_release
@@ -164,12 +244,22 @@ jobs:
           draft: false
           prerelease: false
 
-      - name: Upload Release Asset
+      - name: Upload Windows Release Asset
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.create_release.outputs.upload_url }}
           asset_path: ./release.zip
-          asset_name: ${{ env.ASSET_NAME }}
+          asset_name: ${{ env.ASSET_NAME_WINDOWS }}
           asset_content_type: application/zip
+
+      - name: Upload Linux Release Asset
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./release.bz2
+          asset_name: ${{ env.ASSET_NAME_LINUX }}
+          asset_content_type: application/x-bzip2

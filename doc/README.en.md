@@ -2,7 +2,7 @@
 
 🌐[中文说明](doc/README.zh.md)
 
-RestLite is a file backup tool for the Windows platform that offers a simple and intuitive way to perform scheduled backups and restores.
+RestLite is a file backup tool for the Windows and Linux platform that offers a simple and intuitive way to perform scheduled backups and restores.
 
 Use [restic](https://github.com/restic/restic) for backup and restore, and [rustic_core](https://github.com/rustic-rs/rustic_core) to browse snapshot files.
 
@@ -63,10 +63,20 @@ On the **Backup** page, click the **Start Backup** button at the top
 In addition to removing the application and backup repository, you should also delete the app data and configuration files:
 
 - **App Data**:
-  `%USERPROFILE%\Documents\RestLite`
+
+    Windows:
+    `%USERPROFILE%\Documents\RestLite`
+
+    Linux:
+    `~/Document/RestLite`
 
 - **Config Files**:
-  `%USERPROFILE%\AppData\Roaming\rest-lite`
+
+    Windows:
+    `%USERPROFILE%\AppData\Roaming\rest-lite`
+
+    Linux:
+    `~/.local/share/io.github.rest-lite`
 
 ## 📝 Issue Reporting
 
@@ -74,7 +84,6 @@ Please submit issues or feature requests on the [Issues](https://github.com/rest
 
 ## 🧪 Future Development Plans
 
-- Support for the Linux platform
 - Snapshot view and snapshot management features
 - More secure password storage
 - Windows Installer

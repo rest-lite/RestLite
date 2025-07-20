@@ -25,7 +25,7 @@ final log = Logger("Main");
 Future<void> main(List<String> args) async {
   final x = SingleInstance("RestLite");
   if (!await x.ensureSingle()) {
-    x.activateWindows();
+    x.activateWindow();
     exit(0);
   }
   runZonedGuarded<Future<void>>(
@@ -121,6 +121,9 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
   void initState() {
     super.initState();
     trayManager.addListener(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      log.info("PageNavigator initState");
+    });
     _initTray();
   }
 
@@ -145,9 +148,13 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
 
   @override
   void onTrayIconRightMouseDown() {
-    // bringAppToFront 可以起到更新菜单隐藏状态的效果
-    // https://github.com/leanflutter/tray_manager/issues/63#issuecomment-2700179592
-    trayManager.popUpContextMenu(bringAppToFront: true);
+    log.info("onTrayIconRightMouseDown");
+    if (!Platform.isLinux) {
+      // Linux 平台托盘菜单由系统控制，不支持 popUpContextMenu
+      // bringAppToFront 可以起到更新菜单隐藏状态的效果
+      // https://github.com/leanflutter/tray_manager/issues/63#issuecomment-2700179592
+      trayManager.popUpContextMenu(bringAppToFront: true);
+    }
   }
 
   @override
@@ -157,14 +164,18 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
   void onTrayMenuItemClick(MenuItem menuItem) {}
 
   Future<void> _initTray() async {
+    // 经过测试，linux中需要先destroy再创建，否则无法弹出菜单
+    await trayManager.destroy();
     // 注意：Windows 平台需要使用 .ico 格式，其他平台可用 .png
     await trayManager.setIcon(
       Platform.isWindows ? 'assets/tray_icon.ico' : 'assets/tray_icon.png',
     );
-    trayManager.setToolTip(context.tr('tray.tooltip'));
-
-    // 定义一个只有“退出”菜单项的简单菜单
-    Menu menu = Menu(
+    if (!Platform.isLinux) {
+      // Linux 平台不支持 tooltip
+      trayManager.setToolTip(context.tr('tray.tooltip'));
+    }
+    // 定义菜单
+    final Menu menu = Menu(
       items: [
         MenuItem(
           key: 'show',
@@ -174,7 +185,7 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
           },
         ),
         MenuItem(
-          key: 'show',
+          key: 'hide',
           label: context.tr('tray.menu_hide'),
           onClick: (item) {
             windowManager.hide();
