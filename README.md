@@ -79,6 +79,10 @@ RestLite是适用于Windows与Linux平台的文件备份工具，提供简单直
     Linux:
     `~/.local/share/io.github.rest-lite`
 
+## 🛠️ 构建指南
+
+[构建指南](doc/how_to_build.zh.md)
+
 ## 📝 问题反馈
 
 请至[Issues](https://github.com/rest-lite/RestLite/issues)页面提交问题或功能请求

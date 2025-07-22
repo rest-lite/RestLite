@@ -78,6 +78,10 @@ In addition to removing the application and backup repository, you should also d
     Linux:
     `~/.local/share/io.github.rest-lite`
 
+## 🛠️ Build Guide
+
+[Build Guide](how_to_build.en.md)
+
 ## 📝 Issue Reporting
 
 Please submit issues or feature requests on the [Issues](https://github.com/rest-lite/RestLite/issues) page.
