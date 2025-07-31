@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:logging/logging.dart';
+
 abstract class ResticTask<T> {
   Stream<T> start();
   void kill();
@@ -52,7 +54,8 @@ final class _Destroy extends _WrapperControl {}
 
 final class _SkipDestroy extends _WrapperControl {}
 
-class _TaskWrapper<T> {
+/// 包装 Task，为其添加控制功能
+class _TaskControlWrapper<T> {
   final ResticTask<T> task;
   final TaskManager _manager;
   late final TaskControl<T> control = TaskControl<T>(
@@ -70,7 +73,7 @@ class _TaskWrapper<T> {
   /// 控制
   final StreamController<_WrapperControl> _wrapperController =
       StreamController.broadcast();
-  _TaskWrapper(this.task, this._manager);
+  _TaskControlWrapper(this.task, this._manager);
 
   // 在_TaskWrapper内部封装start是为了保证event类型不被丢失
   Future<void> start() async {
@@ -98,10 +101,12 @@ class _TaskWrapper<T> {
 }
 
 class TaskManager {
-  final Queue<_TaskWrapper> _taskQueue = Queue();
-  final Set<_TaskWrapper> _runningTasks = {};
+  final Queue<_TaskControlWrapper> _taskQueue = Queue();
+  final Set<_TaskControlWrapper> _runningTasks = {};
   final StreamController<void> taskUpdate = StreamController<void>.broadcast();
   int maxConcurrency;
+
+  final log = Logger("Task Manager");
 
   TaskManager(this.maxConcurrency) {
     _startLoop();
@@ -136,7 +141,16 @@ class TaskManager {
       var currentTask = _taskQueue.removeFirst();
       _runningTasks.add(currentTask);
 
-      currentTask.start();
+      (() async {
+        try {
+          await currentTask.start();
+        } catch (e) {
+          log.severe("Task ${currentTask.task.name} failed", e);
+          // 失败后取消任务，防止阻塞队列
+          _cancelTask(currentTask);
+        }
+      })();
+
       (() async {
         var skipDestroy = false;
         await for (final value in currentTask._wrapperController.stream) {
@@ -168,14 +182,14 @@ class TaskManager {
 
   // 添加任务到队列中，并返回对应的 TaskControl
   TaskControl<T> addTask<T>(ResticTask<T> task) {
-    final wrapper = _TaskWrapper<T>(task, this);
+    final wrapper = _TaskControlWrapper<T>(task, this);
     _taskQueue.add(wrapper);
     _notifyTaskUpdate();
     return wrapper.control;
   }
 
   // 立即执行指定任务
-  void _runTaskImmediately<T>(_TaskWrapper<T> wrapper) {
+  void _runTaskImmediately<T>(_TaskControlWrapper<T> wrapper) {
     // 忽略执行中任务
     if (_runningTasks.contains(wrapper)) return;
 
@@ -197,7 +211,7 @@ class TaskManager {
   }
 
   // 取消指定任务：若任务正在运行则停止，否则直接从队列中移除
-  void _cancelTask<T>(_TaskWrapper<T> wrapper) {
+  void _cancelTask<T>(_TaskControlWrapper<T> wrapper) {
     wrapper.cancel();
     wrapper.abnormal = true;
     if (_runningTasks.contains(wrapper)) {
