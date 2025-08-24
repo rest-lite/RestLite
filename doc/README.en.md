@@ -2,7 +2,7 @@
 
 🌐[中文说明](doc/README.zh.md)
 
-RestLite is a file backup tool for the Windows and Linux platform that offers a simple and intuitive way to perform scheduled backups and restores.
+RestLite is a cross-platform (Windows & Linux) lightweight file backup tool that provides intuitive and easy-to-use scheduled backup and restore functions.
 
 Use [restic](https://github.com/restic/restic) for backup and restore, and [rustic_core](https://github.com/rustic-rs/rustic_core) to browse snapshot files.
 
@@ -10,19 +10,21 @@ Use [restic](https://github.com/restic/restic) for backup and restore, and [rust
 
 ## ✨ Features
 
-- Manual Backup
+- Scheduled Backup & One-Click Restore
 
-- Automatic Backup
+  With simple configuration, you can achieve automatic backups and fast recovery
 
-  Run backup tasks at custom intervals to achieve periodic automatic backups
+- Reliable Backup Foundation — Powered by restic
 
-- Automatic Deletion of Expired Snapshots
+  Restic is used as the backup engine to ensure data integrity and security. Known for being fast, efficient, and secure, restic provides encryption, deduplication, and cross-platform support
 
-  Check backup expiration based on custom expiration time and automatically delete expired backups
+- High-Performance Browsing — Powered by rustic_core
 
-- Browse Snapshots by File Directory
+  Use the rustic_core module to browse the backed-up data files, significantly improve the reading performance, and support browsing different versions of files in the form of a file browser
 
-- Download Backup Files
+- Simple User Interface
+
+  No complex operations required — suitable for all types of users to quickly get started
 
 ## 🚀 Quick Start
 
@@ -84,10 +86,13 @@ In addition to removing the application and backup repository, you should also d
 
 ## 📝 Issue Reporting
 
-Please submit issues or feature requests on the [Issues](https://github.com/rest-lite/RestLite/issues) page.
+Welcome the submission of application error reports or feature suggestions
+
+-> [Issues](https://github.com/rest-lite/RestLite/issues)
 
 ## 🧪 Future Development Plans
 
 - Snapshot view and snapshot management features
 - More secure password storage
 - Windows Installer
+- Support remote backends

@@ -2,7 +2,7 @@
 
 🌐[English README](doc/README.en.md)
 
-RestLite是适用于Windows与Linux平台的文件备份工具，提供简单直观的定时备份与恢复功能。
+RestLite 是一款跨平台（Windows & Linux）的轻量级文件备份工具，提供直观易用的定时备份与恢复功能
 
 使用[restic](https://github.com/restic/restic)进行备份及还原，[rustic_core](https://github.com/rustic-rs/rustic_core)浏览快照文件。
 
@@ -10,19 +10,21 @@ RestLite是适用于Windows与Linux平台的文件备份工具，提供简单直
 
 ## ✨ 功能
 
-- 手动备份
+- 定时备份与一键恢复
 
-- 自动备份
+  只需简单配置，即可实现自动备份与快速恢复
 
-  以自定义间隔运行备份任务，实现自动周期备份
+- 可靠备份基础 — 使用 restic
 
-- 自动删除过期快照
+  使用 restic 作为备份引擎，确保数据备份的完整性与安全性，restic 以 “快速、高效、安全” 著称，提供加密、去重、跨平台支持等功能
 
-  按照自定义过期时间检查备份过期情况，自动删除过期备份
+- 高性能浏览 — 使用 rustic_core
 
-- 按照文件目录浏览快照
+  利用 rustic_core 模块浏览备份的数据文件，显著提高读取性能，支持以文件浏览器的形式浏览文件的不同版本
 
-- 下载备份文件
+- 简洁的用户交互界面
+
+  无需复杂操作，适合各类用户快速上手
 
 ## 🚀 快速开始
 
@@ -85,10 +87,13 @@ RestLite是适用于Windows与Linux平台的文件备份工具，提供简单直
 
 ## 📝 问题反馈
 
-请至[Issues](https://github.com/rest-lite/RestLite/issues)页面提交问题或功能请求
+欢迎提交应用错误或功能建议
+
+-> [Issues](https://github.com/rest-lite/RestLite/issues)
 
 ## 🧪 未来开发计划
 
 - 快照视图以及快照管理功能
 - 更安全的密码保存方式
 - Windows Installer
+- 支持远程后端
