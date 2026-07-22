@@ -68,7 +68,7 @@ pub struct SnapshotMetadata {
 impl From<rustic_core::repofile::SnapshotFile> for SnapshotMetadata {
     fn from(s: rustic_core::repofile::SnapshotFile) -> Self {
         SnapshotMetadata {
-            time: s.time.to_rfc3339(),
+            time: s.time.timestamp().to_string(),
             program_version: s.program_version,
             parent: s.parent.map(|p| p.to_string()),
             tree: s.tree.to_string(),
@@ -97,7 +97,9 @@ impl From<rustic_core::repofile::DeleteOption> for DeleteOption {
         match value {
             rustic_core::repofile::DeleteOption::NotSet => DeleteOption::NotSet,
             rustic_core::repofile::DeleteOption::Never => DeleteOption::Never,
-            rustic_core::repofile::DeleteOption::After(ts) => DeleteOption::After(ts.to_rfc3339()),
+            rustic_core::repofile::DeleteOption::After(ts) => {
+                DeleteOption::After(ts.timestamp().to_string())
+            }
         }
     }
 }
@@ -112,7 +114,7 @@ pub struct SnapshotSummary {
     pub dirs_changed: u64,
     pub dirs_unmodified: u64,
     pub total_dirs_processed: u64,
-    pub total_dir_size_processed: u64,
+    pub total_dirsize_processed: u64,
     pub data_blobs: u64,
     pub tree_blobs: u64,
     pub data_added: u64,
@@ -139,7 +141,7 @@ impl From<rustic_core::repofile::SnapshotSummary> for SnapshotSummary {
             dirs_changed: value.dirs_changed,
             dirs_unmodified: value.dirs_unmodified,
             total_dirs_processed: value.total_dirs_processed,
-            total_dir_size_processed: value.total_dirsize_processed,
+            total_dirsize_processed: value.total_dirsize_processed,
             data_blobs: value.data_blobs,
             tree_blobs: value.tree_blobs,
             data_added: value.data_added,
@@ -149,8 +151,8 @@ impl From<rustic_core::repofile::SnapshotSummary> for SnapshotSummary {
             data_added_trees: value.data_added_trees,
             data_added_trees_packed: value.data_added_trees_packed,
             command: value.command,
-            backup_start: value.backup_start.to_rfc3339(),
-            backup_end: value.backup_end.to_rfc3339(),
+            backup_start: value.backup_start.timestamp().to_string(),
+            backup_end: value.backup_end.timestamp().to_string(),
             backup_duration: value.backup_duration,
             total_duration: value.total_duration,
         }
@@ -234,9 +236,9 @@ impl From<rustic_core::repofile::Metadata> for Metadata {
     fn from(value: rustic_core::repofile::Metadata) -> Self {
         Metadata {
             mode: value.mode,
-            mtime: value.mtime.map(|t| t.to_rfc3339()),
-            atime: value.atime.map(|t| t.to_rfc3339()),
-            ctime: value.ctime.map(|t| t.to_rfc3339()),
+            mtime: value.mtime.map(|t| t.to_string()),
+            atime: value.atime.map(|t| t.to_string()),
+            ctime: value.ctime.map(|t| t.to_string()),
             uid: value.uid,
             gid: value.gid,
             user: value.user,

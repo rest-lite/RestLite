@@ -6,7 +6,7 @@ use itertools::Itertools;
 use rustic_backend::BackendOptions;
 
 use rustic_core::{
-    ConfigOptions, FindNode, KeyOptions, LsOptions, NoProgressBars, OpenStatus, Repository,
+    ConfigOptions, Credentials, FindNode, KeyOptions, LsOptions, OpenStatus, Repository,
     RepositoryOptions,
 };
 
@@ -30,11 +30,10 @@ pub fn repo_exists(path: &str, password: &str) -> Result<RepoStatus, String> {
         }
     };
 
-    let repo_opts = RepositoryOptions::default()
-        .no_cache(false)
-        .password(password);
+    let repo_opts = RepositoryOptions::default().no_cache(false);
+    let credentials = Credentials::password(password);
     match Repository::new(&repo_opts, &backends) {
-        Ok(repo) => match repo.open() {
+        Ok(repo) => match repo.open(&credentials) {
             Ok(_) => return Ok(RepoStatus::Ok),
             Err(err) => {
                 if err
@@ -59,14 +58,15 @@ pub fn create_repository(repo_path: String, password: String) -> Result<Handle, 
         .to_backends()
         .unwrap();
 
-    let repo_opts = RepositoryOptions::default().password(password);
+    let repo_opts = RepositoryOptions::default();
+    let credentials = Credentials::password(password);
     let key_opts = KeyOptions::default();
     let config_opts = ConfigOptions::default();
     let repo = Repository::new(&repo_opts, &backends).unwrap();
 
     Ok(Handle::spawn(async move {
         sleep(Duration::from_secs(5)).await;
-        repo.init(&key_opts, &config_opts)
+        repo.init(&credentials, &key_opts, &config_opts)
     }))
 }
 
@@ -117,8 +117,9 @@ pub fn sub_dir(
     sub_dir
 }
 
-fn open_repo(repo_path: String, password: String) -> Repository<NoProgressBars, OpenStatus> {
-    let repo_opts = RepositoryOptions::default().password(password);
+fn open_repo(repo_path: String, password: String) -> Repository<OpenStatus> {
+    let repo_opts = RepositoryOptions::default();
+    let credentials = Credentials::password(password);
 
     let backends = BackendOptions::default()
         .repository(repo_path)
@@ -127,7 +128,7 @@ fn open_repo(repo_path: String, password: String) -> Repository<NoProgressBars, 
 
     let repo = Repository::new(&repo_opts, &backends)
         .unwrap()
-        .open()
+        .open(&credentials)
         .unwrap();
     repo
 }
