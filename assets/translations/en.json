@@ -30,21 +30,21 @@
         "exit": "Exit"
     },
     "file_detail": {
-        "download": "Download",
+        "restore": "Restore",
         "unknown_file_size": "Size unknown",
         "file_size": "Size: {size}",
         "file_modification_time": "Last modified: {date}"
     },
-    "file_download": {
-        "download_task_name": "Download backup files",
-        "downloading": "Downloading",
-        "download_success": "Download successful",
-        "downloaded_info": "Downloaded: {downloaded} (Skipped {skipped})",
+    "file_restore": {
+        "restore_task_name": "Restore backup files",
+        "restoring": "Restoring",
+        "restore_success": "Restore successful",
+        "downloaded_info": "Restored: {downloaded} (Skipped {skipped})",
         "total_size": "Total size: {size}",
         "seconds_elapsed": "Time elapsed: {second} seconds",
-        "download_cancel": "Cancel download",
+        "restore_cancel": "Cancel restore",
         "preparing": "Preparing...",
-        "all_skipped": "All files already exist, nothing to download"
+        "all_skipped": "All files already exist, nothing to restore"
     },
     "periodic_task": {
         "auto_backup": "Auto backup",

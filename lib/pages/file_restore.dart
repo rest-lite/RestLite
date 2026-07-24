@@ -10,40 +10,40 @@ import '../src/rust/api/rustic/restore.dart';
 import '../util/string.dart';
 import '../views/backup_view/util.dart';
 
-class FileDownload extends StatefulWidget {
-  const FileDownload({
+class FileRestore extends StatefulWidget {
+  const FileRestore({
     super.key,
     required this.loginContext,
     required this.fileName,
     required this.filePath,
     required this.snapshotID,
-    required this.downloadPath,
+    required this.targetPath,
   });
 
   final String fileName;
   final String filePath;
   final String snapshotID;
-  final String downloadPath;
+  final String targetPath;
   final LoginContext loginContext;
 
   @override
-  State<FileDownload> createState() => _FileDownloadState();
+  State<FileRestore> createState() => _FileRestoreState();
 }
 
-final log = Logger('File Download');
+final log = Logger('File Restore');
 
-class _FileDownloadState extends State<FileDownload> {
+class _FileRestoreState extends State<FileRestore> {
   RestoreProgress? data;
   TaskControl<RestoreProgress>? task;
 
-  void download(String snapshotID, String filePath, String downloadPath) async {
+  void restore(String snapshotID, String filePath, String targetPath) async {
     final _task = resticService.addTask(RestoreTask(
-      context.tr("file_download.download_task_name"),
+      context.tr("file_restore.restore_task_name"),
       widget.loginContext.savePath,
       widget.loginContext.password,
       snapshotID,
       filePath,
-      downloadPath,
+      targetPath,
     ));
     task = _task;
 
@@ -123,7 +123,7 @@ class _FileDownloadState extends State<FileDownload> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      download(widget.snapshotID, widget.filePath, widget.downloadPath);
+      restore(widget.snapshotID, widget.filePath, widget.targetPath);
     });
   }
 
@@ -135,12 +135,12 @@ class _FileDownloadState extends State<FileDownload> {
       body: Center(
         child: _data == null
             ? const CircularProgressIndicator(strokeWidth: 6)
-            : _downloadStatus(_data),
+            : _restoreStatus(_data),
       ),
     );
   }
 
-  Widget _downloadStatus(RestoreProgress data) {
+  Widget _restoreStatus(RestoreProgress data) {
     final isError = data.stage.startsWith("error");
     final isDone = data.stage == "done";
     return SingleChildScrollView(
@@ -157,10 +157,10 @@ class _FileDownloadState extends State<FileDownload> {
             children: [
               Text(
                 isError
-                    ? context.tr("file_download.download_error")
+                    ? context.tr("file_restore.restore_error")
                     : isDone
-                        ? context.tr("file_download.download_success")
-                        : context.tr("file_download.downloading"),
+                        ? context.tr("file_restore.restore_success")
+                        : context.tr("file_restore.restoring"),
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -179,7 +179,7 @@ class _FileDownloadState extends State<FileDownload> {
                   progress = 1.0;
                   label = totalBytes > 0
                       ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
-                      : context.tr("file_download.all_skipped");
+                      : context.tr("file_restore.all_skipped");
                 } else if (totalBytes > 0) {
                   progress = bytesDone / totalBytes;
                   label =
@@ -187,7 +187,7 @@ class _FileDownloadState extends State<FileDownload> {
                 } else {
                   // totalBytes == 0 且尚未完成 → 真正的准备中
                   progress = null; // indeterminate
-                  label = context.tr("file_download.preparing");
+                  label = context.tr("file_restore.preparing");
                 }
                 return Column(
                   children: [
@@ -228,7 +228,7 @@ class _FileDownloadState extends State<FileDownload> {
                     task?.cancel();
                   },
                   icon: const Icon(Icons.cancel),
-                  label: Text(context.tr("file_download.download_cancel")),
+                  label: Text(context.tr("file_restore.restore_cancel")),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 32, vertical: 12),

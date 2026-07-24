@@ -30,21 +30,21 @@
         "exit": "退出"
     },
     "file_detail": {
-        "download": "下载",
+        "restore": "还原",
         "unknown_file_size": "大小未知",
         "file_size": "大小: {size}",
         "file_modification_time": "上一次修改日期: {date}"
     },
-    "file_download": {
-        "download_task_name": "下载备份文件",
-        "downloading": "下载中",
-        "download_success": "下载成功",
-        "downloaded_info": "已下载: {downloaded}(跳过{skipped})",
+    "file_restore": {
+        "restore_task_name": "还原备份文件",
+        "restoring": "还原中",
+        "restore_success": "还原成功",
+        "downloaded_info": "已还原: {downloaded}(跳过{skipped})",
         "total_size": "总大小: {size}",
         "seconds_elapsed": "已花费时间: {second}秒",
-        "download_cancel": "取消下载",
+        "restore_cancel": "取消还原",
         "preparing": "准备中...",
-        "all_skipped": "所有文件均已存在，无需下载"
+        "all_skipped": "所有文件均已存在，无需还原"
     },
     "periodic_task": {
         "auto_backup": "自动备份",

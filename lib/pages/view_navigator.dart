@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
-import 'package:rest_lite/pages/file_download.dart';
+import 'package:rest_lite/pages/file_restore.dart';
 
 import '../views/backup_view/util.dart';
 import 'file_detail.dart';
@@ -61,24 +61,22 @@ class _ViewNavigatorState extends State<ViewNavigator> implements PageBuild {
   }
 
   @override
-  void buildFileDownloadPage(
-      String fileName, filePath, snapshotID, downloadPath) {
+  void buildFileRestorePage(String fileName, filePath, snapshotID, targetPath) {
     pages.add(MaterialPage(
-        key: const ValueKey('fileDownload'),
-        child: FileDownload(
-          key: const ValueKey('fileDownloadPage'),
+        key: const ValueKey('fileRestore'),
+        child: FileRestore(
+          key: const ValueKey('fileRestorePage'),
           fileName: fileName,
           filePath: filePath,
           loginContext: widget.loginContext,
           snapshotID: snapshotID,
-          downloadPath: downloadPath,
+          targetPath: targetPath,
         )));
     setState(() {});
   }
 }
 
 abstract class PageBuild {
-  void buildFileDownloadPage(
-      String fileName, filePath, snapshotID, downloadPath);
+  void buildFileRestorePage(String fileName, filePath, snapshotID, targetPath);
   void buildFileDetailPage(FileInfo filePath);
 }

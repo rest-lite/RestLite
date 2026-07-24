@@ -28,12 +28,12 @@ class FileDetail extends StatefulWidget {
 final log = Logger('File Detail');
 
 class _FileDetailState extends State<FileDetail> {
-  Future<void> download(String snapshotID, String fileName, filePath) async {
+  Future<void> restore(String snapshotID, String fileName, filePath) async {
     String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
     if (selectedDirectory == null) {
       return;
     }
-    widget.pageBuild.buildFileDownloadPage(
+    widget.pageBuild.buildFileRestorePage(
         fileName, filePath, snapshotID, selectedDirectory);
   }
 
@@ -97,11 +97,9 @@ class _FileDetailState extends State<FileDetail> {
                                               node.node.meta.size.toInt())
                                         })),
                               trailing: ElevatedButton(
-                                onPressed: () => download(
-                                    node.snapshots.last.id,
-                                    widget.fileInfo.name,
-                                    widget.fileInfo.path),
-                                child: Text(context.tr("file_detail.download")),
+                                onPressed: () => restore(node.snapshots.last.id,
+                                    widget.fileInfo.name, widget.fileInfo.path),
+                                child: Text(context.tr("file_detail.restore")),
                               ),
                             ),
                           );
