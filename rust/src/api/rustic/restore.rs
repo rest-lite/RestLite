@@ -5,18 +5,33 @@ use rustic_backend::BackendOptions;
 use tokio::sync::mpsc;
 
 use rustic_core::{
-    Credentials, Progress, ProgressBars, ProgressType, Repository,
-    RepositoryOptions, RestoreOptions, RusticProgress,
+    Credentials, Progress, ProgressBars, ProgressType, Repository, RepositoryOptions,
+    RestoreOptions, RusticProgress,
 };
 
 use super::GLOBAL_RUNTIME;
 use crate::frb_generated::StreamSink;
+
+/// 内部返回类型：携带还原统计
+struct RestoreOutput {
+    total_bytes: u64,
+    files_restored: u64,
+    files_unchanged: u64,
+    files_verified: u64,
+    files_modified: u64,
+    files_additional: u64,
+}
 
 /// 还原进度
 pub struct RestoreProgress {
     pub bytes_done: u64,
     pub total_bytes: u64,
     pub stage: String,
+    pub files_restored: u64,
+    pub files_unchanged: u64,
+    pub files_verified: u64,
+    pub files_modified: u64,
+    pub files_additional: u64,
 }
 
 /// 还原进度转发：RusticProgress → mpsc channel
@@ -39,6 +54,11 @@ impl RusticProgress for RestoreChannelProgress {
                 bytes_done: 0,
                 total_bytes: len,
                 stage: "restoring".into(),
+                files_restored: 0,
+                files_unchanged: 0,
+                files_verified: 0,
+                files_modified: 0,
+                files_additional: 0,
             })
             .ok();
     }
@@ -52,6 +72,11 @@ impl RusticProgress for RestoreChannelProgress {
                 bytes_done: cur,
                 total_bytes: self.total.load(Ordering::Relaxed),
                 stage: "restoring".into(),
+                files_restored: 0,
+                files_unchanged: 0,
+                files_verified: 0,
+                files_modified: 0,
+                files_additional: 0,
             })
             .ok();
     }
@@ -99,10 +124,16 @@ pub fn start_restore(
 
     // 还原是阻塞操作，在独立线程运行
     std::thread::spawn(move || {
+        // 先发送初始 preparing，让 UI 立即响应
         tx.send(RestoreProgress {
             bytes_done: 0,
             total_bytes: 0,
             stage: "preparing".into(),
+            files_restored: 0,
+            files_unchanged: 0,
+            files_verified: 0,
+            files_modified: 0,
+            files_additional: 0,
         })
         .ok();
 
@@ -114,12 +145,18 @@ pub fn start_restore(
             &target_path,
             &restore_path,
             pb,
+            &tx,
         ) {
-            Ok(total_bytes) => {
+            Ok(out) => {
                 tx.send(RestoreProgress {
-                    bytes_done: total_bytes,
-                    total_bytes,
+                    bytes_done: out.total_bytes,
+                    total_bytes: out.total_bytes,
                     stage: "done".into(),
+                    files_restored: out.files_restored,
+                    files_unchanged: out.files_unchanged,
+                    files_verified: out.files_verified,
+                    files_modified: out.files_modified,
+                    files_additional: out.files_additional,
                 })
                 .ok();
             }
@@ -128,6 +165,11 @@ pub fn start_restore(
                     bytes_done: 0,
                     total_bytes: 0,
                     stage: format!("error: {e}"),
+                    files_restored: 0,
+                    files_unchanged: 0,
+                    files_verified: 0,
+                    files_modified: 0,
+                    files_additional: 0,
                 })
                 .ok();
             }
@@ -142,7 +184,8 @@ fn run_restore<P: ProgressBars>(
     target_path: &str,
     restore_path: &str,
     pb: P,
-) -> Result<u64, String> {
+    tx: &mpsc::UnboundedSender<RestoreProgress>,
+) -> Result<RestoreOutput, String> {
     use rustic_core::{LocalDestination, LsOptions};
 
     let backends = BackendOptions::default()
@@ -181,9 +224,30 @@ fn run_restore<P: ProgressBars>(
         .map_err(|e| format!("{}", e.display_log()))?;
 
     let total_bytes = restore_plan.restore_size;
+    let stats = restore_plan.stats;
+
+    // 发送准备阶段进度：包含文件统计信息
+    tx.send(RestoreProgress {
+        bytes_done: 0,
+        total_bytes,
+        stage: "preparing".into(),
+        files_restored: stats.files.restore,
+        files_unchanged: stats.files.unchanged,
+        files_verified: stats.files.verified,
+        files_modified: stats.files.modify,
+        files_additional: stats.files.additional,
+    })
+    .ok();
 
     repo.restore(restore_plan, &opts, ls, &dest)
         .map_err(|e| format!("{}", e.display_log()))?;
 
-    Ok(total_bytes)
+    Ok(RestoreOutput {
+        total_bytes,
+        files_restored: stats.files.restore,
+        files_unchanged: stats.files.unchanged,
+        files_verified: stats.files.verified,
+        files_modified: stats.files.modify,
+        files_additional: stats.files.additional,
+    })
 }

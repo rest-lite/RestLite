@@ -66,6 +66,59 @@ class _FileDownloadState extends State<FileDownload> {
     });
   }
 
+  Widget _buildStats(RestoreProgress data) {
+    final stats = [
+      if (data.filesRestored > BigInt.zero)
+        _statRow(Icons.add_circle_outline, '新增还原', data.filesRestored.toInt()),
+      if (data.filesUnchanged > BigInt.zero)
+        _statRow(
+            Icons.skip_next_outlined, '跳过(未变更)', data.filesUnchanged.toInt()),
+      if (data.filesVerified > BigInt.zero)
+        _statRow(Icons.verified_outlined, '已验证跳过', data.filesVerified.toInt()),
+      if (data.filesModified > BigInt.zero)
+        _statRow(Icons.edit_outlined, '已覆盖修改', data.filesModified.toInt()),
+      if (data.filesAdditional > BigInt.zero)
+        _statRow(Icons.warning_amber_outlined, '目标额外文件',
+            data.filesAdditional.toInt()),
+    ];
+    if (stats.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('文件统计',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          const SizedBox(height: 6),
+          ...stats,
+        ],
+      ),
+    );
+  }
+
+  Widget _statRow(IconData icon, String label, int count) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Colors.grey[600]),
+          const SizedBox(width: 6),
+          Text('$label: ',
+              style: TextStyle(fontSize: 13, color: Colors.grey[700])),
+          Text(
+            '$count',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -90,98 +143,104 @@ class _FileDownloadState extends State<FileDownload> {
   Widget _downloadStatus(RestoreProgress data) {
     final isError = data.stage.startsWith("error");
     final isDone = data.stage == "done";
-    return Card(
-      margin: const EdgeInsets.all(16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      elevation: 6,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              isError
-                  ? context.tr("file_download.download_error")
-                  : isDone
-                      ? context.tr("file_download.download_success")
-                      : context.tr("file_download.downloading"),
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: isError ? Colors.redAccent : Colors.blueAccent,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // 进度条：始终使用相同 widget 结构，避免 indeterminate/determinate 切换闪烁
-            () {
-              final totalBytes = data.totalBytes.toInt();
-              final bytesDone = data.bytesDone.toInt();
-              final progress = totalBytes > 0 ? bytesDone / totalBytes : 0.0;
-              return Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: LinearProgressIndicator(value: progress),
-                  ),
-                  Text(
-                    totalBytes > 0
-                        ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
-                        : context.tr("file_download.preparing"),
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ],
-              );
-            }(),
-            const SizedBox(height: 12),
-            Text(
-              widget.fileName,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              data.stage,
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
-            ),
-            const SizedBox(height: 24),
-            if (!isDone && !isError && data.stage != "cancelled")
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  task?.cancel();
-                },
-                icon: const Icon(Icons.cancel),
-                label: Text(context.tr("file_download.download_cancel")),
-                style: ElevatedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  textStyle: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-              )
-            else
-              ElevatedButton.icon(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.done),
-                label: Text(context.tr("confirm")),
-                style: ElevatedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  textStyle: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold),
+    return SingleChildScrollView(
+      child: Card(
+        margin: const EdgeInsets.all(16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        elevation: 6,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                isError
+                    ? context.tr("file_download.download_error")
+                    : isDone
+                        ? context.tr("file_download.download_success")
+                        : context.tr("file_download.downloading"),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: isError ? Colors.redAccent : Colors.blueAccent,
                 ),
               ),
-          ],
+              const SizedBox(height: 24),
+              () {
+                final totalBytes = data.totalBytes.toInt();
+                final bytesDone = data.bytesDone.toInt();
+                final progress = totalBytes > 0 ? bytesDone / totalBytes : 0.0;
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: LinearProgressIndicator(value: progress),
+                    ),
+                    Text(
+                      totalBytes > 0
+                          ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
+                          : context.tr("file_download.preparing"),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ],
+                );
+              }(),
+              const SizedBox(height: 12),
+              Text(
+                widget.fileName,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                data.stage,
+                style: const TextStyle(fontSize: 16, color: Colors.grey),
+              ),
+              // 文件统计信息
+              if (data.filesRestored > BigInt.zero ||
+                  data.filesUnchanged > BigInt.zero ||
+                  data.filesModified > BigInt.zero)
+                _buildStats(data),
+              const SizedBox(height: 24),
+              if (!isDone && !isError && data.stage != "cancelled")
+                ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    task?.cancel();
+                  },
+                  icon: const Icon(Icons.cancel),
+                  label: Text(context.tr("file_download.download_cancel")),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 32, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    textStyle: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                )
+              else
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.done),
+                  label: Text(context.tr("confirm")),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 32, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    textStyle: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
