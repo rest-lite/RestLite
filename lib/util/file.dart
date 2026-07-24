@@ -12,9 +12,6 @@ Future<String> getAppDocPath() async {
   return restLiteDir.path;
 }
 
-String resticPath = p.join(Directory.current.path, 'bin',
-    Platform.isWindows ? 'restic.exe' : 'restic');
-
 Future<String> nodesPath = () async {
   final basePath = await getAppDocPath();
   return p.join(basePath, "data");

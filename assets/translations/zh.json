@@ -42,7 +42,8 @@
         "downloaded_info": "已下载: {downloaded}(跳过{skipped})",
         "total_size": "总大小: {size}",
         "seconds_elapsed": "已花费时间: {second}秒",
-        "download_cancel": "取消下载"
+        "download_cancel": "取消下载",
+        "preparing": "准备中..."
     },
     "periodic_task": {
         "auto_backup": "自动备份",
@@ -56,8 +57,8 @@
         "start_backup": "开始备份",
         "cancel_backup": "取消备份",
         "seconds_elapsed": "已花费时间: {second}秒",
-        "total_files": "总文件数量: {number}",
-        "files_done": "已完成备份文件数量: {number}",
+        "total_bytes": "总大小: {size}",
+        "bytes_done": "已备份: {size} / {total}",
         "snapshot_number": "快照数量: {number}",
         "backup_target_empty_dialog_title": "尚未设置备份目标",
         "backup_target_empty_dialog_text": "请先于设置中添加备份目标",

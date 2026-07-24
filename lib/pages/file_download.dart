@@ -1,14 +1,12 @@
-import 'dart:async';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../restic/json_type.dart';
 import '../restic/task_manager.dart';
 import '../restic/tasks.dart';
 import '../services/restic.dart';
+import '../src/rust/api/rustic/restore.dart';
 import '../util/string.dart';
 import '../views/backup_view/util.dart';
 
@@ -35,9 +33,8 @@ class FileDownload extends StatefulWidget {
 final log = Logger('File Download');
 
 class _FileDownloadState extends State<FileDownload> {
-  var downloading = false;
-  RestoreOutput? data;
-  TaskControl<RestoreOutput>? task;
+  RestoreProgress? data;
+  TaskControl<RestoreProgress>? task;
 
   void download(String snapshotID, String filePath, String downloadPath) async {
     final _task = resticService.addTask(RestoreTask(
@@ -51,31 +48,27 @@ class _FileDownloadState extends State<FileDownload> {
     task = _task;
 
     _task.immediately();
-    final _nodesStreamController = StreamController<RestoreOutput>();
-    late final _nodesStream = _nodesStreamController.stream.throttleTime(
-      const Duration(milliseconds: 100),
-      trailing: true,
-    );
-    _task.stream.listen((v) {
-      switch (v) {
-        case Msg<RestoreOutput> v:
-          _nodesStreamController.add(v.data);
-        case MakeWay<RestoreOutput>():
-        case Cancel<RestoreOutput>():
-        case Done<RestoreOutput>():
-          downloading = false;
-      }
-    });
-    _nodesStream.listen((v) {
+    // 进度更新：尾节流，避免频繁重建
+    _task.stream
+        .whereType<Msg<RestoreProgress>>()
+        .map((v) => v.data)
+        .throttleTime(const Duration(milliseconds: 100), trailing: true)
+        .listen((v) {
       data = v;
       setState(() {});
+    });
+    // 终态事件：立即刷新（task.stream 是 broadcast stream，可多次 listen）
+    _task.stream
+        .where(
+            (v) => v is Done<RestoreProgress> || v is Cancel<RestoreProgress>)
+        .listen((_) {
+      if (mounted) setState(() {});
     });
   }
 
   @override
   void initState() {
     super.initState();
-    downloading = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       download(widget.snapshotID, widget.filePath, widget.downloadPath);
     });
@@ -94,7 +87,9 @@ class _FileDownloadState extends State<FileDownload> {
     );
   }
 
-  Widget _downloadStatus(RestoreOutput data) {
+  Widget _downloadStatus(RestoreProgress data) {
+    final isError = data.stage.startsWith("error");
+    final isDone = data.stage == "done";
     return Card(
       margin: const EdgeInsets.all(16),
       shape: RoundedRectangleBorder(
@@ -107,39 +102,38 @@ class _FileDownloadState extends State<FileDownload> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              downloading
-                  ? context.tr("file_download.downloading")
-                  : context.tr("file_download.download_success"),
-              style: const TextStyle(
+              isError
+                  ? context.tr("file_download.download_error")
+                  : isDone
+                      ? context.tr("file_download.download_success")
+                      : context.tr("file_download.downloading"),
+              style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: Colors.blueAccent,
+                color: isError ? Colors.redAccent : Colors.blueAccent,
               ),
             ),
             const SizedBox(height: 24),
-            // 自定义带背景的进度条
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  height: 20,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    color: Colors.grey[300],
+            // 进度条：始终使用相同 widget 结构，避免 indeterminate/determinate 切换闪烁
+            () {
+              final totalBytes = data.totalBytes.toInt();
+              final bytesDone = data.bytesDone.toInt();
+              final progress = totalBytes > 0 ? bytesDone / totalBytes : 0.0;
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: LinearProgressIndicator(value: progress),
                   ),
-                ),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: LinearProgressIndicator(
-                    value: (data.bytesRestored ?? 0) / (data.totalBytes ?? 1),
-                    minHeight: 20,
-                    valueColor:
-                        const AlwaysStoppedAnimation<Color>(Colors.blueAccent),
-                    backgroundColor: Colors.transparent,
+                  Text(
+                    totalBytes > 0
+                        ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
+                        : context.tr("file_download.preparing"),
+                    style: const TextStyle(fontSize: 14),
                   ),
-                ),
-              ],
-            ),
+                ],
+              );
+            }(),
             const SizedBox(height: 12),
             Text(
               widget.fileName,
@@ -149,29 +143,12 @@ class _FileDownloadState extends State<FileDownload> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                    context.tr("file_download.downloaded_info", namedArgs: {
-                      "downloaded": formatBytes(data.bytesRestored ?? 0),
-                      "skipped": formatBytes(data.bytesSkipped ?? -1)
-                    }),
-                    style: const TextStyle(fontSize: 16)),
-                Text(
-                    context.tr("file_download.total_size",
-                        namedArgs: {"size": formatBytes(data.totalBytes ?? 0)}),
-                    style: const TextStyle(fontSize: 16)),
-              ],
-            ),
-            const SizedBox(height: 12),
             Text(
-                context.tr("file_download.seconds_elapsed", namedArgs: {
-                  "second": (data.secondsElapsed ?? 0).toString()
-                }),
-                style: const TextStyle(fontSize: 16)),
+              data.stage,
+              style: const TextStyle(fontSize: 16, color: Colors.grey),
+            ),
             const SizedBox(height: 24),
-            if (downloading)
+            if (!isDone && !isError && data.stage != "cancelled")
               ElevatedButton.icon(
                 onPressed: () {
                   Navigator.pop(context);

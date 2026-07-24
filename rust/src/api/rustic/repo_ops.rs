@@ -1,26 +1,16 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::{future::Future, time::Duration};
+use std::time::Duration;
 
 use itertools::Itertools;
 use rustic_backend::BackendOptions;
+use tokio::time::sleep;
 
 use rustic_core::{
-    ConfigOptions, Credentials, FindNode, KeyOptions, LsOptions, OpenStatus, Repository,
-    RepositoryOptions,
-};
-
-use tokio::{
-    sync::{
-        oneshot::{self},
-        Mutex,
-    },
-    task::JoinHandle,
-    time::sleep,
+    ConfigOptions, FindNode, KeyOptions, LsOptions, OpenStatus, Repository, RepositoryOptions,
 };
 
 use super::*;
-include!("pub_type.rs");
 
 pub fn repo_exists(path: &str, password: &str) -> Result<RepoStatus, String> {
     let backends = match BackendOptions::default().repository(path).to_backends() {
@@ -31,7 +21,7 @@ pub fn repo_exists(path: &str, password: &str) -> Result<RepoStatus, String> {
     };
 
     let repo_opts = RepositoryOptions::default().no_cache(false);
-    let credentials = Credentials::password(password);
+    let credentials = rustic_core::Credentials::password(password);
     match Repository::new(&repo_opts, &backends) {
         Ok(repo) => match repo.open(&credentials) {
             Ok(_) => return Ok(RepoStatus::Ok),
@@ -59,7 +49,7 @@ pub fn create_repository(repo_path: String, password: String) -> Result<Handle, 
         .unwrap();
 
     let repo_opts = RepositoryOptions::default();
-    let credentials = Credentials::password(password);
+    let credentials = rustic_core::Credentials::password(password);
     let key_opts = KeyOptions::default();
     let config_opts = ConfigOptions::default();
     let repo = Repository::new(&repo_opts, &backends).unwrap();
@@ -119,7 +109,7 @@ pub fn sub_dir(
 
 fn open_repo(repo_path: String, password: String) -> Repository<OpenStatus> {
     let repo_opts = RepositoryOptions::default();
-    let credentials = Credentials::password(password);
+    let credentials = rustic_core::Credentials::password(password);
 
     let backends = BackendOptions::default()
         .repository(repo_path)

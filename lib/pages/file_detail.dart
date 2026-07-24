@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
 import '../src/rust/api/rustic.dart' as r;
+import '../src/rust/api/rustic/repo_ops.dart' as ro;
 import '../util/string.dart';
 import '../views/backup_view/util.dart';
 import 'view_navigator.dart';
@@ -41,7 +42,7 @@ class _FileDetailState extends State<FileDetail> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      var x = await r.nodeHistory(
+      var x = await ro.nodeHistory(
         repoPath: widget.loginContext!.savePath,
         password: widget.loginContext!.password,
         path: widget.fileInfo.path,

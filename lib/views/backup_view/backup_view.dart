@@ -10,11 +10,11 @@ import 'package:rest_lite/views/setting_view/setting_view.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../pages/view_navigator.dart';
-import '../../restic/json_type.dart';
 import '../../restic/tasks.dart';
 import '../../services/periodic.dart';
 import '../../services/restic.dart';
 import '../../src/rust/api/rustic.dart' as r;
+import '../../src/rust/api/rustic/backup.dart';
 import '../../util/string.dart';
 import 'directory_viewer.dart';
 import 'snack_bar.dart';
@@ -40,7 +40,8 @@ class BackupView extends StatefulWidget {
 
 class _BackupViewState extends State<BackupView> {
   final _nodesStreamController = StreamController<Set<NodeHistory>>();
-  final _backingUpStreamController = StreamController<BackupOutput>.broadcast();
+  final _backingUpStreamController =
+      StreamController<BackupProgress>.broadcast();
   late final StreamSubscription _backupServiceSubscription;
   late final StreamSubscription _retentionCheckSubscription;
   final Set<String> focusDir = {};
@@ -155,7 +156,7 @@ class _BackupViewState extends State<BackupView> {
     trailing: true,
   );
   bool _isBackingUp = false;
-  TaskControl<BackupOutput>? backupTask;
+  TaskControl<BackupProgress>? backupTask;
 
   Future<void> _backup() async {
     if (widget.settingContext.backupPaths.isEmpty) {
@@ -174,12 +175,12 @@ class _BackupViewState extends State<BackupView> {
 
     await for (final data in backupTask!.stream) {
       switch (data) {
-        case Msg<BackupOutput> value:
+        case Msg<BackupProgress> value:
           _backingUpStreamController.add(value.data);
-        case MakeWay<BackupOutput>():
-        case Done<BackupOutput>():
+        case MakeWay<BackupProgress>():
+        case Done<BackupProgress>():
           showBackupSuccessSnackBar(context);
-        case Cancel<BackupOutput>():
+        case Cancel<BackupProgress>():
           showBackupCancelSnackBar(context);
       }
     }

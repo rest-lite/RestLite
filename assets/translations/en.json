@@ -42,7 +42,8 @@
         "downloaded_info": "Downloaded: {downloaded} (Skipped {skipped})",
         "total_size": "Total size: {size}",
         "seconds_elapsed": "Time elapsed: {second} seconds",
-        "download_cancel": "Cancel download"
+        "download_cancel": "Cancel download",
+        "preparing": "Preparing..."
     },
     "periodic_task": {
         "auto_backup": "Auto backup",
@@ -56,8 +57,8 @@
         "start_backup": "Start backup",
         "cancel_backup": "Cancel backup",
         "seconds_elapsed": "Time elapsed: {second} seconds",
-        "total_files": "Total files: {number}",
-        "files_done": "Files backed up: {number}",
+        "total_bytes": "Total size: {size}",
+        "bytes_done": "Backed up: {size} / {total}",
         "snapshot_number": "Number of snapshots: {number}",
         "backup_target_empty_dialog_title": "No backup target set",
         "backup_target_empty_dialog_text": "Please add a backup target in Settings first",

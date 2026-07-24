@@ -47,6 +47,7 @@ app.*.map.json
 
 .vscode
 /bin
+/temp
 
 # https://cjycode.com/flutter_rust_bridge/guides/how-to/gitignore
 lib/src/rust/*

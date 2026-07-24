@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../restic/json_type.dart';
+import '../../src/rust/api/rustic/backup.dart';
+import '../../util/string.dart';
 
 class TitleCard extends StatelessWidget {
   const TitleCard({
@@ -13,7 +16,7 @@ class TitleCard extends StatelessWidget {
     required this.cancel,
   });
   final bool isBackingUp;
-  final Stream<BackupOutput> backingUpStream;
+  final Stream<BackupProgress> backingUpStream;
   final int snapshotNumber;
   final VoidCallback backup;
   final VoidCallback cancel;
@@ -63,19 +66,31 @@ class TitleCard extends StatelessWidget {
                           child: CircularProgressIndicator(),
                         );
                       }
+                      final totalBytes = _data.totalBytes.toInt();
+                      final bytesDone = _data.bytesDone.toInt();
+                      final progress =
+                          totalBytes > 0 ? bytesDone / totalBytes : null;
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(context.tr("backup_view.seconds_elapsed",
-                              namedArgs: {
-                                "second": _data.secondsElapsed.toString()
-                              })),
-                          Text(context.tr("backup_view.total_files",
-                              namedArgs: {
-                                "number": _data.totalFiles.toString()
-                              })),
-                          Text(context.tr("backup_view.files_done", namedArgs: {
-                            "number": _data.filesDone.toString()
+                          Text("stage: ${_data.stage}"),
+                          if (progress != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                              ),
+                            )
+                          else
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 4),
+                              child: LinearProgressIndicator(),
+                            ),
+                          Text(context.tr("backup_view.total_bytes",
+                              namedArgs: {"size": formatBytes(totalBytes)})),
+                          Text(context.tr("backup_view.bytes_done", namedArgs: {
+                            "size": formatBytes(bytesDone),
+                            "total": formatBytes(totalBytes),
                           })),
                         ],
                       );

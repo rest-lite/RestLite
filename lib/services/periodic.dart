@@ -7,8 +7,9 @@ import 'package:logging/logging.dart';
 import 'package:rest_lite/restic/task_manager.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../restic/json_type.dart';
 import '../restic/tasks.dart';
+import '../src/rust/api/rustic/backup.dart';
+import '../src/rust/api/rustic/forget.dart';
 import 'restic.dart';
 
 class Periodic {
@@ -83,18 +84,18 @@ class BackupService {
           repositoryPath,
           password));
 
-      final outLogController = StreamController<BackupOutput>();
+      final outLogController = StreamController<BackupProgress>();
 
       backupTask.stream.listen((v) {
         switch (v) {
-          case Msg<BackupOutput> v:
+          case Msg<BackupProgress> v:
             outLogController.add(v.data);
-          case MakeWay<BackupOutput>():
+          case MakeWay<BackupProgress>():
             instance.log.info("make way");
-          case Done<BackupOutput>():
+          case Done<BackupProgress>():
             instance.log.fine("done");
             _controller.add(null);
-          case Cancel<BackupOutput>():
+          case Cancel<BackupProgress>():
             instance.log.fine("cancel");
         }
       });
@@ -159,16 +160,15 @@ class BackupRetentionCheckService {
           repositoryPath,
           password));
 
-      List<Snapshot> removes = [];
       await for (final v in backupTask.stream) {
         switch (v) {
-          case Msg<ForgetGroup> v:
-            removes.addAll(v.data.remove ?? []);
-          case MakeWay<ForgetGroup>():
+          case Msg<ForgetResult> v:
+            instance.log.info(v.data.message);
+          case MakeWay<ForgetResult>():
             instance.log.info("make way");
-          case Cancel<ForgetGroup>():
+          case Cancel<ForgetResult>():
             instance.log.info("cancel");
-          case Done<ForgetGroup>():
+          case Done<ForgetResult>():
             instance.log.info("done");
             _controller.add(null);
         }

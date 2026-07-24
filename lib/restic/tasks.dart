@@ -1,26 +1,20 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:logging/logging.dart';
-import 'package:path/path.dart' as path;
 import 'package:rest_lite/src/rust/api/rustic.dart';
-import 'package:rxdart/rxdart.dart';
+import 'package:rest_lite/src/rust/api/rustic/backup.dart';
+import 'package:rest_lite/src/rust/api/rustic/repo_ops.dart';
+import 'package:rest_lite/src/rust/api/rustic/forget.dart';
+import 'package:rest_lite/src/rust/api/rustic/restore.dart';
 
-import '../util/file.dart';
-import 'json_type.dart';
-import 'core.dart';
-import '../ffi/kill.dart';
 import 'task_manager.dart';
 
-const ignoreKillMassage = [
-  "signal interrupt received, cleaning up",
-  "unable to save snapshot: context canceled",
-  "context canceled"
-];
+// ========================
+// 备份任务（rustic_core）
+// ========================
 
-class BackupTask extends ResticTask<BackupOutput> {
-  Future<Process>? process;
+class BackupTask extends ResticTask<BackupProgress> {
+  StreamSubscription<BackupProgress>? _subscription;
   String repositoryPath;
   List<String> backupPaths;
   String password;
@@ -39,60 +33,24 @@ class BackupTask extends ResticTask<BackupOutput> {
   @override
   bool get concurrent => false;
   @override
-  String? get description =>
-      "restic -r $repositoryPath backup ${backupPaths.join(" ")}";
+  String? get description => "rustic_core backup ${backupPaths.join(" ")}";
 
   @override
-  Stream<BackupOutput> start() async* {
-    process = Process.start(
-      resticPath,
-      ['-r', repositoryPath, "backup", ...backupPaths, "--json"],
-      environment: {
-        resticPassword: password,
-      },
+  Stream<BackupProgress> start() async* {
+    final stream = startBackup(
+      repoPath: repositoryPath,
+      password: password,
+      paths: backupPaths,
     );
 
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    var stdoutStream =
-        _process.stdout.transform(utf8.decoder).map((multiLineJson) {
-      List<String> lines = multiLineJson.trim().split('\n');
-      return BackupOutput.fromJson(jsonDecode(lines.last));
-    });
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    await for (var line in stdoutStream) {
-      yield line;
-    }
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1: // SIGINT
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
+    await for (final data in stream) {
+      yield data;
     }
   }
 
   @override
   Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    ffiKill(pid);
+    await _subscription?.cancel();
   }
 }
 
@@ -155,8 +113,7 @@ class LoadSnapshotsTask extends ResticTask<List<SnapshotMetadata>> {
   }
 }
 
-class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
-  Future<Process>? process;
+class DeleteSnapshotsTask extends ResticTask<ForgetResult> {
   String repositoryPath;
   String password;
   int keepDay;
@@ -172,80 +129,25 @@ class DeleteSnapshotsTask extends ResticTask<ForgetGroup> {
   String get name => _name;
   @override
   String? get description =>
-      "restic -r $repositoryPath forget --keep-within ${keepDay.toString()}d";
+      "rustic_core forget --keep-within ${keepDay.toString()}d + prune";
 
   @override
-  Stream<ForgetGroup> start() async* {
-    // restic -r <REPO> forget  forget --keep-within <day>d --json
-    process = Process.start(
-      resticPath,
-      [
-        '-r',
-        repositoryPath,
-        "forget",
-        "--keep-within",
-        "${keepDay.toString()}d",
-        "--json"
-      ],
-      environment: {
-        resticPassword: password,
-      },
+  Stream<ForgetResult> start() async* {
+    final result = await forgetAndPrune(
+      repoPath: repositoryPath,
+      password: password,
+      keepDays: keepDay,
     );
-
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
-        createJsonTransformer<ForgetGroup>(ForgetGroup.fromJson, log.severe));
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    final mergedStream = MergeStream<ForgetGroup>([stdoutStream]);
-
-    await for (var line in mergedStream) {
-      yield line;
-    }
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1:
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
-    }
-
-    // restic -r <REPO> prune
-    await Process.run(resticPath, [
-      '-r',
-      repositoryPath,
-      "prune",
-    ], environment: {
-      resticPassword: password,
-    });
+    yield result;
   }
 
   @override
   Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    ffiKill(pid);
+    // rustic_core 的 forget+prune 是同步阻塞的，不支持取消
   }
 }
 
-class RestoreTask extends ResticTask<RestoreOutput> {
-  Future<Process>? process;
+class RestoreTask extends ResticTask<RestoreProgress> {
   final String repositoryPath;
   final String password;
   final String savePath;
@@ -263,114 +165,25 @@ class RestoreTask extends ResticTask<RestoreOutput> {
   String get name => _name;
   @override
   String? get description =>
-      "restic -r $repositoryPath restore $snapshot:${path.dirname(restoreTargetPath)} --target $savePath --include ${path.basename(restoreTargetPath)}";
+      "rustic_core restore $snapshot:$restoreTargetPath -> $savePath";
 
-  // restic -r <repo> restore <snapshot>:<prefix_path> --target <save_path> --include <restore_target> --json
   @override
-  Stream<RestoreOutput> start() async* {
-    path.dirname(restoreTargetPath);
-    process = Process.start(
-      resticPath,
-      [
-        '-r',
-        repositoryPath,
-        "restore",
-        "$snapshot:${path.dirname(restoreTargetPath)}",
-        "--target",
-        savePath,
-        "--include",
-        path.basename(restoreTargetPath),
-        "--json"
-      ],
-      environment: {
-        resticPassword: password,
-      },
+  Stream<RestoreProgress> start() async* {
+    final stream = startRestore(
+      repoPath: repositoryPath,
+      password: password,
+      snapshotId: snapshot,
+      targetPath: savePath,
+      restorePath: restoreTargetPath,
     );
 
-    var _process = await process;
-    if (_process == null) throw Exception("无法获取到process");
-
-    var stdoutStream = _process.stdout.transform(utf8.decoder).transform(
-        createJsonTransformer<RestoreOutput>(
-            RestoreOutput.fromJson, log.severe));
-
-    _process.stderr
-        .transform(utf8.decoder)
-        .where((multiLineJson) =>
-            !ignoreKillMassage.any((v) => multiLineJson.contains(v)))
-        .forEach((multiLineJson) {
-      log.severe(multiLineJson);
-    });
-
-    final mergedStream = MergeStream<RestoreOutput>([stdoutStream]);
-
-    await for (var line in mergedStream) {
-      yield line;
-    }
-
-    int exitCode = await _process.exitCode;
-    switch (exitCode) {
-      case 0:
-        break;
-      case 1:
-        break;
-      case 130:
-        break;
-      default:
-        log.severe("未处理的退出代码:" + exitCode.toString());
+    await for (final data in stream) {
+      yield data;
     }
   }
 
   @override
   Future<void> kill() async {
-    final _process = (await process);
-    if (_process == null) throw Exception("无法获取到process");
-    int pid = _process.pid;
-
-    ffiKill(pid);
+    // 还原没有字节级进度回调和取消机制，流完成即结束
   }
-}
-
-StreamTransformer<String, T> createJsonTransformer<T>(
-  T Function(Map<String, dynamic>) fromJson,
-  void Function(String) onError,
-) {
-  String buffer = '';
-
-  // 适应的数据格式为: "{v:1}\n{v:2}\n{v:"
-  // 返回 "{v:"
-  String? tryParseBuffer(EventSink<T> sink, String buffer) {
-    List<String> parts = buffer.split('\n');
-    for (final part in parts) {
-      try {
-        final decoded = jsonDecode(part);
-        if (decoded is Map<String, dynamic>) {
-          sink.add(fromJson(decoded));
-        } else if (decoded is List) {
-          for (final item in decoded) {
-            if (item is Map<String, dynamic>) {
-              sink.add(fromJson(item));
-            }
-          }
-        }
-      } catch (_) {
-        return parts.last;
-      }
-    }
-    return null;
-  }
-
-  return StreamTransformer<String, T>.fromHandlers(
-    handleData: (chunk, sink) {
-      buffer += chunk;
-      buffer = tryParseBuffer(sink, buffer) ?? '';
-    },
-    handleDone: (sink) {
-      // 流结束时如果缓存中还有数据，再次尝试解析
-      if (buffer.isNotEmpty && tryParseBuffer(sink, buffer) != null) {
-        onError("结束时剩余数据解析失败：$buffer");
-      }
-      sink.close();
-    },
-  );
 }

@@ -5,7 +5,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:logging/logging.dart';
-import 'package:rest_lite/util/file.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -16,7 +15,6 @@ import 'services/restic.dart' as restic_service;
 import 'services/restic.dart';
 import 'services/logger.dart' as logger;
 import 'src/rust/frb_generated.dart';
-import 'util/args.dart';
 import 'ffi/single_instance.dart';
 import 'views/backup_view/util.dart';
 
@@ -32,9 +30,6 @@ Future<void> main(List<String> args) async {
     () async {
       await logger.init();
       log.info("app init");
-
-      final _args = parseArgs(args);
-      resticPath = _args.resticPath ?? resticPath;
 
       WidgetsFlutterBinding.ensureInitialized();
       await windowManager.ensureInitialized();
@@ -59,7 +54,6 @@ Future<void> main(List<String> args) async {
       launchAtStartup.setup(
         appName: "RestLite",
         appPath: Platform.resolvedExecutable,
-        args: ["--restic-path $resticPath"],
       );
 
       restic_service.init(5);
