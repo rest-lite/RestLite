@@ -43,7 +43,8 @@
         "total_size": "总大小: {size}",
         "seconds_elapsed": "已花费时间: {second}秒",
         "download_cancel": "取消下载",
-        "preparing": "准备中..."
+        "preparing": "准备中...",
+        "all_skipped": "所有文件均已存在，无需下载"
     },
     "periodic_task": {
         "auto_backup": "自动备份",

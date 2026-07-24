@@ -171,7 +171,24 @@ class _FileDownloadState extends State<FileDownload> {
               () {
                 final totalBytes = data.totalBytes.toInt();
                 final bytesDone = data.bytesDone.toInt();
-                final progress = totalBytes > 0 ? bytesDone / totalBytes : 0.0;
+                // 终态（成功/失败）时进度条永远拉满，或保持 indeterminate 留给错误态
+                final double? progress;
+                final String label;
+                if (isDone) {
+                  // 已完成：无论 totalBytes 多少，进度条满
+                  progress = 1.0;
+                  label = totalBytes > 0
+                      ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
+                      : context.tr("file_download.all_skipped");
+                } else if (totalBytes > 0) {
+                  progress = bytesDone / totalBytes;
+                  label =
+                      "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}";
+                } else {
+                  // totalBytes == 0 且尚未完成 → 真正的准备中
+                  progress = null; // indeterminate
+                  label = context.tr("file_download.preparing");
+                }
                 return Column(
                   children: [
                     Padding(
@@ -179,9 +196,7 @@ class _FileDownloadState extends State<FileDownload> {
                       child: LinearProgressIndicator(value: progress),
                     ),
                     Text(
-                      totalBytes > 0
-                          ? "${formatBytes(bytesDone)} / ${formatBytes(totalBytes)}"
-                          : context.tr("file_download.preparing"),
+                      label,
                       style: const TextStyle(fontSize: 14),
                     ),
                   ],

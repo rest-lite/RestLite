@@ -43,7 +43,8 @@
         "total_size": "Total size: {size}",
         "seconds_elapsed": "Time elapsed: {second} seconds",
         "download_cancel": "Cancel download",
-        "preparing": "Preparing..."
+        "preparing": "Preparing...",
+        "all_skipped": "All files already exist, nothing to download"
     },
     "periodic_task": {
         "auto_backup": "Auto backup",
