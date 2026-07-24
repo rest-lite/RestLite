@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
@@ -35,6 +37,8 @@ final log = Logger('File Restore');
 class _FileRestoreState extends State<FileRestore> {
   RestoreProgress? data;
   TaskControl<RestoreProgress>? task;
+  StreamSubscription<RestoreProgress>? _progressSub;
+  StreamSubscription<TaskRunning<RestoreProgress>>? _doneSub;
 
   void restore(String snapshotID, String filePath, String targetPath) async {
     final _task = resticService.addTask(RestoreTask(
@@ -49,16 +53,17 @@ class _FileRestoreState extends State<FileRestore> {
 
     _task.immediately();
     // 进度更新：尾节流，避免频繁重建
-    _task.stream
+    _progressSub = _task.stream
         .whereType<Msg<RestoreProgress>>()
         .map((v) => v.data)
         .throttleTime(const Duration(milliseconds: 100), trailing: true)
         .listen((v) {
+      if (!mounted) return;
       data = v;
       setState(() {});
     });
     // 终态事件：立即刷新（task.stream 是 broadcast stream，可多次 listen）
-    _task.stream
+    _doneSub = _task.stream
         .where(
             (v) => v is Done<RestoreProgress> || v is Cancel<RestoreProgress>)
         .listen((_) {
@@ -125,6 +130,13 @@ class _FileRestoreState extends State<FileRestore> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       restore(widget.snapshotID, widget.filePath, widget.targetPath);
     });
+  }
+
+  @override
+  void dispose() {
+    _progressSub?.cancel();
+    _doneSub?.cancel();
+    super.dispose();
   }
 
   @override
