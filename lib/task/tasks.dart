@@ -13,7 +13,7 @@ import 'task_manager.dart';
 // 备份任务（rustic_core）
 // ========================
 
-class BackupTask extends ResticTask<BackupProgress> {
+class BackupTask extends Task<BackupProgress> {
   StreamSubscription<BackupProgress>? _subscription;
   String repositoryPath;
   List<String> backupPaths;
@@ -54,7 +54,7 @@ class BackupTask extends ResticTask<BackupProgress> {
   }
 }
 
-class LoadSubDirTask extends ResticTask<Map<String, Set<Node>>> {
+class LoadSubDirTask extends Task<Map<String, Set<Node>>> {
   String repositoryPath;
   String path;
   String password;
@@ -87,7 +87,7 @@ class LoadSubDirTask extends ResticTask<Map<String, Set<Node>>> {
   }
 }
 
-class LoadSnapshotsTask extends ResticTask<List<SnapshotMetadata>> {
+class LoadSnapshotsTask extends Task<List<SnapshotMetadata>> {
   String repositoryPath;
   String password;
   final String _name;
@@ -100,7 +100,7 @@ class LoadSnapshotsTask extends ResticTask<List<SnapshotMetadata>> {
   @override
   String get name => _name;
   @override
-  String? get description => "restic -r $repositoryPath snapshots";
+  String? get description => "rustic_core load snapshots";
 
   @override
   Stream<List<SnapshotMetadata>> start() async* {
@@ -113,7 +113,7 @@ class LoadSnapshotsTask extends ResticTask<List<SnapshotMetadata>> {
   }
 }
 
-class DeleteSnapshotsTask extends ResticTask<ForgetResult> {
+class DeleteSnapshotsTask extends Task<ForgetResult> {
   String repositoryPath;
   String password;
   int keepDay;
@@ -147,7 +147,7 @@ class DeleteSnapshotsTask extends ResticTask<ForgetResult> {
   }
 }
 
-class RestoreTask extends ResticTask<RestoreProgress> {
+class RestoreTask extends Task<RestoreProgress> {
   final String repositoryPath;
   final String password;
   final String savePath;

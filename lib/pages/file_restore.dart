@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../restic/task_manager.dart';
-import '../restic/tasks.dart';
-import '../services/restic.dart';
+import '../task/task_manager.dart';
+import '../task/tasks.dart';
+import '../services/task_service.dart';
 import '../src/rust/api/rustic/restore.dart';
 import '../util/string.dart';
 import '../views/backup_view/util.dart';
@@ -41,7 +41,7 @@ class _FileRestoreState extends State<FileRestore> {
   StreamSubscription<TaskRunning<RestoreProgress>>? _doneSub;
 
   void restore(String snapshotID, String filePath, String targetPath) async {
-    final _task = resticService.addTask(RestoreTask(
+    final _task = taskManager.addTask(RestoreTask(
       context.tr("file_restore.restore_task_name"),
       widget.loginContext.savePath,
       widget.loginContext.password,

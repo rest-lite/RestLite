@@ -4,15 +4,15 @@ import 'dart:isolate';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
-import 'package:rest_lite/restic/task_manager.dart';
+import 'package:rest_lite/task/task_manager.dart';
 import 'package:rest_lite/views/backup_view/title_card.dart';
 import 'package:rest_lite/views/setting_view/setting_view.dart';
 import 'package:rxdart/rxdart.dart';
 
 import '../../pages/view_navigator.dart';
-import '../../restic/tasks.dart';
+import '../../task/tasks.dart';
 import '../../services/periodic.dart';
-import '../../services/restic.dart';
+import '../../services/task_service.dart';
 import '../../src/rust/api/rustic.dart' as r;
 import '../../src/rust/api/rustic/backup.dart';
 import '../../util/string.dart';
@@ -91,7 +91,7 @@ class _BackupViewState extends State<BackupView> {
 
   Future<void> reloadSnapshot() async {
     // 载入快照元数据列表
-    final task = resticService.addTask(LoadSnapshotsTask(
+    final task = taskManager.addTask(LoadSnapshotsTask(
         context.tr("backup_view.load_snapshots_list_task_name"),
         widget.loginContext.savePath,
         widget.loginContext.password));
@@ -120,7 +120,7 @@ class _BackupViewState extends State<BackupView> {
 
   Future<void> loadDir(Set<String> paths) async {
     final futures = paths.map((path) async {
-      final task = resticService.addTask(LoadSubDirTask(
+      final task = taskManager.addTask(LoadSubDirTask(
         context.tr("backup_view.load_snapshots_file_task_name"),
         widget.loginContext.savePath,
         widget.loginContext.password,
@@ -167,7 +167,7 @@ class _BackupViewState extends State<BackupView> {
       _isBackingUp = true;
     });
 
-    backupTask = resticService.addTask(BackupTask(
+    backupTask = taskManager.addTask(BackupTask(
         context.tr("backup_view.backup_task_name"),
         widget.settingContext.backupPaths,
         widget.loginContext.savePath,

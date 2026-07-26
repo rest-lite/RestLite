@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rest_lite/restic/task_manager.dart';
+import 'package:rest_lite/task/task_manager.dart';
 import 'package:rxdart/rxdart.dart';
 
 // 一个示例实现，假设输出为 String，错误为 String
@@ -19,7 +19,7 @@ final class ErrEvent extends ExampleEvent {
   ErrEvent(this.error);
 }
 
-class ExampleTask extends ResticTask<ExampleEvent> {
+class ExampleTask extends Task<ExampleEvent> {
   // Future 类型是为了加快start中process的赋值速度
   Future<Process>? process;
   @override
@@ -75,7 +75,7 @@ class ExampleTask extends ResticTask<ExampleEvent> {
   String get name => "";
 }
 
-class ExampleConcurrentTask extends ResticTask<ExampleEvent> {
+class ExampleConcurrentTask extends Task<ExampleEvent> {
   // Future 类型是为了加快start中process的赋值速度
   Future<Process>? process;
   @override

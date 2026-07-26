@@ -7,7 +7,7 @@ import 'package:rest_lite/views/backup_view/backup_view.dart';
 import 'package:rest_lite/views/queue_view.dart';
 import 'package:rest_lite/views/setting_view/setting_view.dart';
 
-import '../services/restic.dart';
+import '../services/task_service.dart';
 import '../views/backup_view/util.dart';
 import 'view_navigator.dart';
 
@@ -64,7 +64,7 @@ class _HomeState extends State<Home> {
       }
     }
 
-    resticService.maxConcurrency = _settingContext.concurrencyLimit;
+    taskManager.maxConcurrency = _settingContext.concurrencyLimit;
 
     if (!_settingContext.useBackupInterval) {
       BackupService.stop();

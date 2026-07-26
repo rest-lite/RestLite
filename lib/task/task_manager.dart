@@ -3,7 +3,7 @@ import 'dart:collection';
 
 import 'package:logging/logging.dart';
 
-abstract class ResticTask<T> {
+abstract class Task<T> {
   Stream<T> start();
   void kill();
 
@@ -56,7 +56,7 @@ final class _SkipDestroy extends _WrapperControl {}
 
 /// 包装 Task，为其添加控制功能
 class _TaskControlWrapper<T> {
-  final ResticTask<T> task;
+  final Task<T> task;
   final TaskManager _manager;
   late final TaskControl<T> control = TaskControl<T>(
     _msg.stream,
@@ -181,7 +181,7 @@ class TaskManager {
   }
 
   // 添加任务到队列中，并返回对应的 TaskControl
-  TaskControl<T> addTask<T>(ResticTask<T> task) {
+  TaskControl<T> addTask<T>(Task<T> task) {
     final wrapper = _TaskControlWrapper<T>(task, this);
     _taskQueue.add(wrapper);
     _notifyTaskUpdate();

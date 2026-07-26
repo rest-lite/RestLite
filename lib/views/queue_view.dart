@@ -3,8 +3,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../restic/task_manager.dart';
-import '../services/restic.dart';
+import '../task/task_manager.dart';
+import '../services/task_service.dart';
 
 class QueueView extends StatefulWidget {
   const QueueView({Key? key}) : super(key: key);
@@ -19,7 +19,7 @@ class _QueueViewState extends State<QueueView> {
   @override
   void initState() {
     super.initState();
-    listen = resticService.taskUpdate.stream
+    listen = taskManager.taskUpdate.stream
         .throttleTime(
       const Duration(milliseconds: 500),
       trailing: true,
@@ -37,8 +37,8 @@ class _QueueViewState extends State<QueueView> {
 
   @override
   Widget build(BuildContext context) {
-    List<TaskControl<dynamic>> runningTasks = resticService.runningTasks();
-    List<TaskControl<dynamic>> queuedTasks = resticService.queuedTasks();
+    List<TaskControl<dynamic>> runningTasks = taskManager.runningTasks();
+    List<TaskControl<dynamic>> queuedTasks = taskManager.queuedTasks();
 
     return Scaffold(
       appBar: AppBar(

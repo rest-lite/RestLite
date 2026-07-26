@@ -4,13 +4,13 @@ import 'dart:core';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
-import 'package:rest_lite/restic/task_manager.dart';
+import 'package:rest_lite/task/task_manager.dart';
 import 'package:rxdart/rxdart.dart';
 
-import '../restic/tasks.dart';
+import '../task/tasks.dart';
 import '../src/rust/api/rustic/backup.dart';
 import '../src/rust/api/rustic/forget.dart';
-import 'restic.dart';
+import 'task_service.dart';
 
 class Periodic {
   Completer<bool>? _completer;
@@ -78,7 +78,7 @@ class BackupService {
     instance.periodic.update(duration, () async {
       instance.log.info("run");
 
-      final backupTask = resticService.addTask(BackupTask(
+      final backupTask = taskManager.addTask(BackupTask(
           instance.context.tr("periodic_task.auto_backup"),
           backupPaths,
           repositoryPath,
@@ -154,7 +154,7 @@ class BackupRetentionCheckService {
     instance.periodic.update(duration, () async {
       instance.log.info("run");
 
-      final backupTask = resticService.addTask(DeleteSnapshotsTask(
+      final backupTask = taskManager.addTask(DeleteSnapshotsTask(
           instance.context.tr("periodic_task.retention_check"),
           keepDay,
           repositoryPath,

@@ -11,8 +11,8 @@ import 'package:window_manager/window_manager.dart';
 import 'pages/view_navigator.dart';
 import 'pages/login.dart';
 import 'services/periodic.dart';
-import 'services/restic.dart' as restic_service;
-import 'services/restic.dart';
+import 'services/task_service.dart' as task_service;
+import 'services/task_service.dart';
 import 'services/logger.dart' as logger;
 import 'src/rust/frb_generated.dart';
 import 'ffi/single_instance.dart';
@@ -56,7 +56,7 @@ Future<void> main(List<String> args) async {
         appPath: Platform.resolvedExecutable,
       );
 
-      restic_service.init(5);
+      task_service.init(5);
       await RustLib.init();
 
       WidgetsFlutterBinding.ensureInitialized();
@@ -205,16 +205,16 @@ class _PageNavigatorState extends State<PageNavigator> with TrayListener {
   }
 
   void _exit() {
-    // 退出时取消所有restic任务
+    // 退出时取消所有运行中任务
     log.info("login exit");
-    log.fine("queuedTasks len: ${resticService.queuedTasks().length}");
-    resticService.queuedTasks().forEach(
+    log.fine("queuedTasks len: ${taskManager.queuedTasks().length}");
+    taskManager.queuedTasks().forEach(
       (element) {
         element.cancel();
       },
     );
-    log.fine("runningTasks len: ${resticService.runningTasks().length}");
-    resticService.runningTasks().forEach(
+    log.fine("runningTasks len: ${taskManager.runningTasks().length}");
+    taskManager.runningTasks().forEach(
       (element) {
         element.cancel();
       },
