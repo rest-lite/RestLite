@@ -8,6 +8,7 @@ import 'dart:io';
 
 import '../src/rust/api/rustic.dart';
 import '../src/rust/api/rustic/repo_ops.dart';
+import '../widgets/snack_bar.dart';
 
 const _passwordKey = "password";
 const _savePathKey = "savePath";
@@ -77,21 +78,14 @@ class _LoginState extends State<Login> {
       setState(() {
         _enabled = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(context.tr("login.check_repository")),
-        backgroundColor: Theme.of(context).colorScheme.secondary,
-        duration: const Duration(seconds: 2),
-      ));
+      showInfoSnackBar(context, context.tr("login.check_repository"));
 
       // 检查储存库路径是否存在
       final directory = Directory(_savePathController.text);
       if (!await directory.exists()) {
         ScaffoldMessenger.of(context).removeCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(context.tr("login.repository_path_not_exist")),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          duration: const Duration(seconds: 2),
-        ));
+        showErrorSnackBar(
+            context, context.tr("login.repository_path_not_exist"));
         setState(() {
           _enabled = true;
         });
@@ -122,29 +116,17 @@ class _LoginState extends State<Login> {
           final completed = await handle.wait();
           if (completed) {
             ScaffoldMessenger.of(context).removeCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(context.tr("success")),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              duration: const Duration(seconds: 2),
-            ));
+            showSuccessSnackBar(context, context.tr("success"));
             widget.login(_savePathController.text, _passwordController.text);
             loginOk();
           }
           break;
         case RepoStatus.ok:
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(context.tr("success")),
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            duration: const Duration(seconds: 2),
-          ));
+          showSuccessSnackBar(context, context.tr("success"));
           widget.login(_savePathController.text, _passwordController.text);
           loginOk();
         case RepoStatus.wrongPassword:
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(context.tr("login.password_wrong")),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            duration: const Duration(seconds: 2),
-          ));
+          showErrorSnackBar(context, context.tr("login.password_wrong"));
       }
       setState(() {
         _enabled = true;

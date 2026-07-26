@@ -17,7 +17,7 @@ import '../../src/rust/api/rustic.dart' as r;
 import '../../src/rust/api/rustic/backup.dart';
 import '../../util/string.dart';
 import 'directory_viewer.dart';
-import 'snack_bar.dart';
+import '../../widgets/snack_bar.dart';
 import 'target_empty_dialog.dart';
 import 'util.dart';
 
@@ -179,9 +179,10 @@ class _BackupViewState extends State<BackupView> {
           _backingUpStreamController.add(value.data);
         case MakeWay<BackupProgress>():
         case Done<BackupProgress>():
-          showBackupSuccessSnackBar(context);
+          showSuccessSnackBar(
+              context, context.tr("backup_view.backup_success"));
         case Cancel<BackupProgress>():
-          showBackupCancelSnackBar(context);
+          showInfoSnackBar(context, context.tr("backup_view.backup_cancel"));
       }
     }
 

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../widgets/snack_bar.dart';
 import 'delete_dialog.dart';
 
 class PathCard extends StatelessWidget {
@@ -23,14 +24,11 @@ class PathCard extends StatelessWidget {
       final exists = paths.any((text) => text == selectedDirectory);
       if (exists) {
         ScaffoldMessenger.of(context).removeCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.tr(
-              "setting_view.target_path_exist",
-              namedArgs: {"path": selectedDirectory},
-            )),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            duration: const Duration(seconds: 2),
+        showErrorSnackBar(
+          context,
+          context.tr(
+            "setting_view.target_path_exist",
+            namedArgs: {"path": selectedDirectory},
           ),
         );
         return;
@@ -40,28 +38,22 @@ class PathCard extends StatelessWidget {
       onDataChanged(paths);
 
       ScaffoldMessenger.of(context).removeCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr(
-            "setting_view.add_target_path_success",
-            namedArgs: {"path": selectedDirectory},
-          )),
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          duration: const Duration(seconds: 2),
+      showSuccessSnackBar(
+        context,
+        context.tr(
+          "setting_view.add_target_path_success",
+          namedArgs: {"path": selectedDirectory},
         ),
       );
     }
 
     Future<void> _removeField(int index) async {
       ScaffoldMessenger.of(context).removeCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(context.tr(
-            "setting_view.target_path_deleted",
-            namedArgs: {"path": paths[index]},
-          )),
-          backgroundColor: Theme.of(context).colorScheme.primary,
-          duration: const Duration(seconds: 2),
+      showSuccessSnackBar(
+        context,
+        context.tr(
+          "setting_view.target_path_deleted",
+          namedArgs: {"path": paths[index]},
         ),
       );
       paths.removeAt(index);
