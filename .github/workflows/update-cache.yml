@@ -5,9 +5,6 @@ on:
     branches:
       - master
 
-env:
-  RESTIC_VERSION: "0.17.3"
-
 jobs:
   update-codegen-cache:
     name: Update flutter_rust_bridge_codegen Cache
@@ -42,47 +39,4 @@ jobs:
 
       - name: Verify flutter_rust_bridge_codegen
         run: flutter_rust_bridge_codegen --version
-
-  update-restic-cache-windows:
-    name: Update Restic Cache For Windows
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/cache@v4
-        with:
-          path: restic.exe
-          key: restic-${{ env.RESTIC_VERSION }}-windows
-
-      - name: Download restic if cache miss
-        run: |
-          if [ ! -f restic.exe ]; then
-            url="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_windows_amd64.zip"
-            echo "📦 Downloading restic from $url"
-            curl -LO $url
-            unzip -o restic_${RESTIC_VERSION}_windows_amd64.zip -d .
-            mv restic_${RESTIC_VERSION}_windows_amd64.exe restic.exe
-            rm -rf restic_${RESTIC_VERSION}_windows_amd64.zip
-          else
-            echo "✅ Restic binary already cached."
-          fi
-
-  update-restic-cache-linux:
-    name: Update Restic Cache For Linux
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/cache@v4
-        with:
-          path: restic
-          key: restic-${{ env.RESTIC_VERSION }}-linux
-
-      - name: Download restic if cache miss
-        run: |
-          if [ ! -f restic ]; then
-            url="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
-            echo "📦 Downloading restic from $url"
-            curl -LO $url
-            bzip2 -d restic_${RESTIC_VERSION}_linux_amd64.bz2
-            mv restic_${RESTIC_VERSION}_linux_amd64 restic
-          else
-            echo "✅ Restic binary already cached."
-          fi
 
