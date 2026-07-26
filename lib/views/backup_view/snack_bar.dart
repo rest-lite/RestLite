@@ -5,20 +5,12 @@ void showBackupSuccessSnackBar(BuildContext context) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(context.tr("backup_view.backup_success")),
       backgroundColor: Theme.of(context).colorScheme.primary,
-      action: SnackBarAction(
-        label: context.tr("ok"),
-        onPressed: () {},
-        textColor: Theme.of(context).colorScheme.onPrimary,
-      ),
+      duration: const Duration(seconds: 2),
     ));
 
 void showBackupCancelSnackBar(BuildContext context) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(context.tr("backup_view.backup_cancel")),
       backgroundColor: Theme.of(context).colorScheme.secondary,
-      action: SnackBarAction(
-        label: context.tr("ok"),
-        onPressed: () {},
-        textColor: Theme.of(context).colorScheme.onSecondary,
-      ),
+      duration: const Duration(seconds: 2),
     ));

@@ -80,11 +80,7 @@ class _LoginState extends State<Login> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(context.tr("login.check_repository")),
         backgroundColor: Theme.of(context).colorScheme.secondary,
-        action: SnackBarAction(
-          label: context.tr("cancel"),
-          onPressed: () {},
-          textColor: Theme.of(context).colorScheme.onSecondary,
-        ),
+        duration: const Duration(seconds: 2),
       ));
 
       // 检查储存库路径是否存在
@@ -94,11 +90,7 @@ class _LoginState extends State<Login> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(context.tr("login.repository_path_not_exist")),
           backgroundColor: Theme.of(context).colorScheme.error,
-          action: SnackBarAction(
-            label: context.tr("ok"),
-            onPressed: () {},
-            textColor: Theme.of(context).colorScheme.onError,
-          ),
+          duration: const Duration(seconds: 2),
         ));
         setState(() {
           _enabled = true;
@@ -118,6 +110,7 @@ class _LoginState extends State<Login> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.tr("login.create_repository")),
             backgroundColor: Theme.of(context).colorScheme.secondary,
+            persist: false,
             action: SnackBarAction(
               label: context.tr("cancel"),
               onPressed: () {
@@ -132,11 +125,7 @@ class _LoginState extends State<Login> {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
               content: Text(context.tr("success")),
               backgroundColor: Theme.of(context).colorScheme.primary,
-              action: SnackBarAction(
-                label: context.tr("ok"),
-                onPressed: () {},
-                textColor: Theme.of(context).colorScheme.onPrimary,
-              ),
+              duration: const Duration(seconds: 2),
             ));
             widget.login(_savePathController.text, _passwordController.text);
             loginOk();
@@ -146,11 +135,7 @@ class _LoginState extends State<Login> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.tr("success")),
             backgroundColor: Theme.of(context).colorScheme.primary,
-            action: SnackBarAction(
-              label: context.tr("ok"),
-              onPressed: () {},
-              textColor: Theme.of(context).colorScheme.onPrimary,
-            ),
+            duration: const Duration(seconds: 2),
           ));
           widget.login(_savePathController.text, _passwordController.text);
           loginOk();
@@ -158,11 +143,7 @@ class _LoginState extends State<Login> {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(context.tr("login.password_wrong")),
             backgroundColor: Theme.of(context).colorScheme.error,
-            action: SnackBarAction(
-              label: context.tr("ok"),
-              onPressed: () {},
-              textColor: Theme.of(context).colorScheme.onError,
-            ),
+            duration: const Duration(seconds: 2),
           ));
       }
       setState(() {

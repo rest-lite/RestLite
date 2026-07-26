@@ -30,11 +30,7 @@ class PathCard extends StatelessWidget {
               namedArgs: {"path": selectedDirectory},
             )),
             backgroundColor: Theme.of(context).colorScheme.error,
-            action: SnackBarAction(
-              label: context.tr("ok"),
-              onPressed: () {},
-              textColor: Theme.of(context).colorScheme.onError,
-            ),
+            duration: const Duration(seconds: 2),
           ),
         );
         return;
@@ -51,11 +47,7 @@ class PathCard extends StatelessWidget {
             namedArgs: {"path": selectedDirectory},
           )),
           backgroundColor: Theme.of(context).colorScheme.primary,
-          action: SnackBarAction(
-            label: context.tr("ok"),
-            onPressed: () {},
-            textColor: Theme.of(context).colorScheme.onPrimary,
-          ),
+          duration: const Duration(seconds: 2),
         ),
       );
     }
@@ -69,11 +61,7 @@ class PathCard extends StatelessWidget {
             namedArgs: {"path": paths[index]},
           )),
           backgroundColor: Theme.of(context).colorScheme.primary,
-          action: SnackBarAction(
-            label: context.tr("ok"),
-            onPressed: () {},
-            textColor: Theme.of(context).colorScheme.onPrimary,
-          ),
+          duration: const Duration(seconds: 2),
         ),
       );
       paths.removeAt(index);
