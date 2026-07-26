@@ -51,24 +51,6 @@ flutter build linux --release
 
 > 💡 **Tip:** 如果没有进行代码生成就直接进行编译，linux会报错提示没有权限，建议运行一次`flutter clean`清理缓存再进行编译。
 
-## 📁 添加restic可执行文件
-
-程序默认调用 `bin` 目录下的 `restic` 二进制文件，请手动创建 `bin` 文件夹，并放入对应平台的 `restic` 执行文件：
-
-restic下载地址:
-[Restic Releases](https://github.com/restic/restic/releases)
-
-示例目录结构:
-
-```shell
-project_root/
-├── bin/
-│   └── restic      # 放入你系统对应的 restic 可执行文件
-├── data/
-├── RestLite
-└── ...
-```
-
 ## 📝 问题反馈
 
 对构建过程有疑问可以至[Issues](https://github.com/rest-lite/RestLite/issues)页面提交问题，或者参考[github action 构建文件](../.github/workflows/flutter-build.yml)

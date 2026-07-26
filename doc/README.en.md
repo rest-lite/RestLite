@@ -4,7 +4,7 @@
 
 RestLite is a cross-platform (Windows & Linux) lightweight file backup tool that provides intuitive and easy-to-use scheduled backup and restore functions.
 
-Use [restic](https://github.com/restic/restic) for backup and restore, and [rustic_core](https://github.com/rustic-rs/rustic_core) to browse snapshot files.
+Built on [rustic_core](https://github.com/rustic-rs/rustic_core) for backup, restore, and snapshot browsing.
 
 ![Backup Page](img/backup_view.en.png)
 
@@ -14,13 +14,13 @@ Use [restic](https://github.com/restic/restic) for backup and restore, and [rust
 
   With simple configuration, you can achieve automatic backups and fast recovery
 
-- Reliable Backup Foundation — Powered by restic
+- Reliable Backup Foundation — Powered by rustic_core
 
-  Restic is used as the backup engine to ensure data integrity and security. Known for being fast, efficient, and secure, restic provides encryption, deduplication, and cross-platform support
+  rustic_core is used as the backup engine to ensure data integrity and security, providing encryption, deduplication, and cross-platform support
 
-- High-Performance Browsing — Powered by rustic_core
+- High-Performance Snapshot Browsing
 
-  Use the rustic_core module to browse the backed-up data files, significantly improve the reading performance, and support browsing different versions of files in the form of a file browser
+  Natively browse backed-up data files for significantly improved reading performance, supporting file-version browsing with a file explorer interface
 
 - Simple User Interface
 

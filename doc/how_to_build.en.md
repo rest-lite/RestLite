@@ -51,24 +51,6 @@ flutter build linux --release
 
 > 💡 **Tip:** If you attempt to build without generating code first, you may encounter a permission error on Linux. Run `flutter clean` before building to resolve this.
 
-## 📁 Add restic Executable
-
-The application expects the `restic` binary to be located in the `bin` directory. Please create a `bin` folder and place the appropriate version of `restic` for your system inside it.
-
-Download restic from:
-[Restic Releases](https://github.com/restic/restic/releases)
-
-Example directory structure:
-
-```shell
-project_root/
-├── bin/
-│   └── restic      # The restic binary for your platform
-├── data/
-├── RestLite
-└── ...
-```
-
 ## 📝 Feedback & Issues
 
 If you encounter any issues during the build process, please submit a ticket on the [Issues](https://github.com/rest-lite/RestLite/issues) page or refer to the [GitHub Action build script](../.github/workflows/flutter-build.yml).
