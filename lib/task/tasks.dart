@@ -15,6 +15,7 @@ import 'task_manager.dart';
 
 class BackupTask extends Task<BackupProgress> {
   StreamSubscription<BackupProgress>? _subscription;
+  StreamController<BackupProgress>? _controller;
   String repositoryPath;
   List<String> backupPaths;
   String password;
@@ -36,21 +37,38 @@ class BackupTask extends Task<BackupProgress> {
   String? get description => "rustic_core backup ${backupPaths.join(" ")}";
 
   @override
-  Stream<BackupProgress> start() async* {
-    final stream = startBackup(
+  Stream<BackupProgress> start() {
+    // 每次 start() 都新建 controller / subscription：
+    // 抢占场景下同一个 Task 实例会被 start() 两次，若复用已 close 的 controller 会抛错。
+    final controller = StreamController<BackupProgress>();
+    _controller = controller;
+
+    _subscription = startBackup(
       repoPath: repositoryPath,
       password: password,
       paths: backupPaths,
+    ).listen(
+      (data) {
+        if (!controller.isClosed) controller.add(data);
+      },
+      onDone: () {
+        if (!controller.isClosed) controller.close();
+      },
+      onError: (Object e, StackTrace st) {
+        if (!controller.isClosed) controller.addError(e, st);
+      },
     );
 
-    await for (final data in stream) {
-      yield data;
-    }
+    return controller.stream;
   }
 
   @override
   Future<void> kill() async {
+    // 取消底层流订阅：FRB sink.add 返回 Err → Rust 端转发任务 break → rx drop
+    // → tx.send 失败 → 备份线程 panic 中止（方案 B 断连检测）。
+    // 同时关闭桥接 controller，让外层 await for 正常收尾。
     await _subscription?.cancel();
+    await _controller?.close();
   }
 }
 
@@ -113,7 +131,9 @@ class LoadSnapshotsTask extends Task<List<SnapshotMetadata>> {
   }
 }
 
-class DeleteSnapshotsTask extends Task<ForgetResult> {
+class DeleteSnapshotsTask extends Task<ForgetProgress> {
+  StreamSubscription<ForgetProgress>? _subscription;
+  StreamController<ForgetProgress>? _controller;
   String repositoryPath;
   String password;
   int keepDay;
@@ -132,22 +152,41 @@ class DeleteSnapshotsTask extends Task<ForgetResult> {
       "rustic_core forget --keep-within ${keepDay.toString()}d + prune";
 
   @override
-  Stream<ForgetResult> start() async* {
-    final result = await forgetAndPrune(
+  Stream<ForgetProgress> start() {
+    // 与 BackupTask 同理：每次 start() 新建 controller / subscription（抢占会二次 start）。
+    final controller = StreamController<ForgetProgress>();
+    _controller = controller;
+
+    _subscription = startForgetAndPrune(
       repoPath: repositoryPath,
       password: password,
       keepDays: keepDay,
+    ).listen(
+      (data) {
+        if (!controller.isClosed) controller.add(data);
+      },
+      onDone: () {
+        if (!controller.isClosed) controller.close();
+      },
+      onError: (Object e, StackTrace st) {
+        if (!controller.isClosed) controller.addError(e, st);
+      },
     );
-    yield result;
+
+    return controller.stream;
   }
 
   @override
   Future<void> kill() async {
-    // rustic_core 的 forget+prune 是同步阻塞的，不支持取消
+    // 取消底层流订阅 → Rust 端断连检测 → forget+prune 线程在下一进度点中止。
+    await _subscription?.cancel();
+    await _controller?.close();
   }
 }
 
 class RestoreTask extends Task<RestoreProgress> {
+  StreamSubscription<RestoreProgress>? _subscription;
+  StreamController<RestoreProgress>? _controller;
   final String repositoryPath;
   final String password;
   final String savePath;
@@ -168,22 +207,36 @@ class RestoreTask extends Task<RestoreProgress> {
       "rustic_core restore $snapshot:$restoreTargetPath -> $savePath";
 
   @override
-  Stream<RestoreProgress> start() async* {
-    final stream = startRestore(
+  Stream<RestoreProgress> start() {
+    // 与 BackupTask 同理：每次 start() 新建 controller / subscription（抢占会二次 start）。
+    final controller = StreamController<RestoreProgress>();
+    _controller = controller;
+
+    _subscription = startRestore(
       repoPath: repositoryPath,
       password: password,
       snapshotId: snapshot,
       targetPath: savePath,
       restorePath: restoreTargetPath,
+    ).listen(
+      (data) {
+        if (!controller.isClosed) controller.add(data);
+      },
+      onDone: () {
+        if (!controller.isClosed) controller.close();
+      },
+      onError: (Object e, StackTrace st) {
+        if (!controller.isClosed) controller.addError(e, st);
+      },
     );
 
-    await for (final data in stream) {
-      yield data;
-    }
+    return controller.stream;
   }
 
   @override
   Future<void> kill() async {
-    // 还原没有字节级进度回调和取消机制，流完成即结束
+    // 取消底层流订阅 → Rust 端断连检测 → 还原线程中止（方案 B）。
+    await _subscription?.cancel();
+    await _controller?.close();
   }
 }

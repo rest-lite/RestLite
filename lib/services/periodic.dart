@@ -162,13 +162,14 @@ class BackupRetentionCheckService {
 
       await for (final v in backupTask.stream) {
         switch (v) {
-          case Msg<ForgetResult> v:
-            instance.log.info(v.data.message);
-          case MakeWay<ForgetResult>():
+          case Msg<ForgetProgress> v:
+            instance.log.info(
+                v.data.message.isNotEmpty ? v.data.message : v.data.stage);
+          case MakeWay<ForgetProgress>():
             instance.log.info("make way");
-          case Cancel<ForgetResult>():
+          case Cancel<ForgetProgress>():
             instance.log.info("cancel");
-          case Done<ForgetResult>():
+          case Done<ForgetProgress>():
             instance.log.info("done");
             _controller.add(null);
         }
