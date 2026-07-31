@@ -108,19 +108,7 @@ pub fn sub_dir(
 }
 
 fn open_repo(repo_path: String, password: String) -> Repository<OpenStatus> {
-    let repo_opts = RepositoryOptions::default();
-    let credentials = rustic_core::Credentials::password(password);
-
-    let backends = BackendOptions::default()
-        .repository(repo_path)
-        .to_backends()
-        .unwrap();
-
-    let repo = Repository::new(&repo_opts, &backends)
-        .unwrap()
-        .open(&credentials)
-        .unwrap();
-    repo
+    super::progress::open_repo_no_progress(&repo_path, &password).unwrap()
 }
 
 pub fn node_history(repo_path: String, password: String, path: String) -> Vec<NodeHistory> {

@@ -15,6 +15,7 @@ include!("pub_type.rs");
 
 pub mod backup;
 pub mod forget;
+mod progress;
 pub mod repo_ops;
 pub mod restore;
 
